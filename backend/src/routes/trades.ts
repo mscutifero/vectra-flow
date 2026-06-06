@@ -3,6 +3,15 @@ import { tradeStore } from '../server';
 import { TradeSchema, Trade } from '../types';
 import { verifyDocument } from '../services/claude';
 
+/** Strip characters that could be used for prompt injection in trade context fields. */
+function sanitizeForContext(input: string): string {
+  return String(input)
+    .replace(/[<>\[\]{}\\]/g, '')
+    .replace(/\n|\r/g, ' ')
+    .replace(/ignore (previous|all|above)/gi, '[filtered]')
+    .slice(0, 300);
+}
+
 const router = Router();
 
 // GET / — list all trades
@@ -109,19 +118,26 @@ router.post('/:id/ship', async (req: Request, res: Response) => {
     return;
   }
 
+  // Reject oversized documents (4 MB base64 limit — decodes to ~3MB, within Claude vision limits)
+  if (documentBase64.length > 4_000_000) {
+    res.status(413).json({ error: 'Document too large. Maximum 3MB.' });
+    return;
+  }
+
   const trade = tradeStore.get(id) as Trade | undefined;
   if (!trade) {
     res.status(404).json({ success: false, error: `Trade not found: ${id}` });
     return;
   }
 
+  // Sanitize all user-controlled trade fields before interpolating into the Claude prompt
   const tradeContext = [
-    `Trade ID: ${trade.tradeId}`,
-    `Importer: ${trade.importer}`,
-    `Exporter: ${trade.exporter}`,
+    `Trade ID: ${sanitizeForContext(trade.tradeId)}`,
+    `Importer: ${sanitizeForContext(trade.importer)}`,
+    `Exporter: ${sanitizeForContext(trade.exporter)}`,
     `Amount: ${trade.amount} USDC`,
-    `Goods: ${trade.goodsCategory}`,
-    `Corridor: ${trade.corridor.join(' → ')}`,
+    `Goods: ${sanitizeForContext(trade.goodsCategory)}`,
+    `Corridor: ${trade.corridor.map(sanitizeForContext).join(' -> ')}`,
   ].join('\n');
 
   const verification = await verifyDocument({

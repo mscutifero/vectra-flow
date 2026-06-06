@@ -45,6 +45,12 @@ router.post('/verify', async (req: Request, res: Response): Promise<void> => {
     };
   };
 
+  // Reject oversized documents (4 MB base64 limit — decodes to ~3MB, within Claude vision limits)
+  if (req.body.documentBase64 && req.body.documentBase64.length > 4_000_000) {
+    res.status(413).json({ error: 'Document too large. Maximum 3MB.' });
+    return;
+  }
+
   // Validate required fields
   if (!escrowId || !documentBase64 || !documentMediaType || !tradeContext) {
     res.status(400).json({

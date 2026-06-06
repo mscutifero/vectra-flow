@@ -18,6 +18,33 @@ import {
 } from '../types';
 
 // ---------------------------------------------------------------------------
+// Security helpers
+// ---------------------------------------------------------------------------
+
+/** Strip characters that could be used for prompt injection attacks. */
+function sanitizeForPrompt(input: string): string {
+  // Remove characters that could break prompt structure or inject instructions
+  return String(input)
+    .replace(/[<>\[\]{}\\]/g, '')
+    .replace(/\n|\r/g, ' ')
+    .replace(/ignore (previous|all|above)/gi, '[filtered]')
+    .slice(0, 300);
+}
+
+/** Normalize a name for sanctions comparison: NFD decompose, strip combining marks, lowercase.
+ *  Strips all non-ASCII characters after decomposition to defeat Unicode confusable/homoglyph attacks.
+ */
+function normalizeName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '') // strip combining diacritics
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')     // remove special chars and confusables
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// ---------------------------------------------------------------------------
 // Anthropic client (lazy-init)
 // ---------------------------------------------------------------------------
 
@@ -218,7 +245,12 @@ Also determine:
 - decisionReasons: list of key reasoning points
 - policyCount: total number of obligations`;
 
-  const userMessage = JSON.stringify(params, null, 2);
+  const sanitizedParams = {
+    ...params,
+    importerName: sanitizeForPrompt(params.importerName),
+    exporterName: sanitizeForPrompt(params.exporterName),
+  };
+  const userMessage = JSON.stringify(sanitizedParams, null, 2);
 
   const raw = await callClaude(
     client,
@@ -241,9 +273,10 @@ Also determine:
   const decisionReasons = [...partial.decisionReasons];
   let overallStatus = partial.overallStatus;
 
+  const normalizedExporter = normalizeName(params.exporterName);
   if (
     sanctions.sanctioned.some((s) =>
-      params.exporterName.toLowerCase().includes(s.toLowerCase()),
+      normalizedExporter.includes(normalizeName(s)),
     )
   ) {
     overallStatus = 'BLOCKED';
