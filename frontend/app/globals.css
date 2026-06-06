@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom color vars */
+:root {
+  --corridor-blue: #1a56db;
+  --corridor-green: #057a55;
+  --corridor-amber: #d97706;
+  --corridor-red: #e02424;
+  --hk-red: #de2910;
+}

@@ -1,0 +1,95 @@
+import type { CompliancePassport } from '../types';
+
+// Pre-generated hero passport — used as cache fallback during demo
+export const heroPassport: CompliancePassport = {
+  corridor: ["CO", "HK", "CN"],
+  obligations: [
+    {
+      jurisdiction: "CO",
+      requirement: "UIAF SIPLA reporting for transactions >$10,000 USD",
+      status: "auto-filed",
+      reference: "Ley 526/1999 Colombia AML",
+      severity: "required",
+    },
+    {
+      jurisdiction: "CO",
+      requirement: "DIAN import declaration (Form 500)",
+      status: "passed",
+      reference: "DIAN Resolucion 41/2016",
+      severity: "required",
+    },
+    {
+      jurisdiction: "CO",
+      requirement: "Banco de la República FX Form No. 4",
+      status: "auto-filed",
+      reference: "DCIN-83 Circular Ext.",
+      severity: "required",
+    },
+    {
+      jurisdiction: "HK",
+      requirement: "AMLO wire transfer originator/beneficiary fields",
+      status: "passed",
+      reference: "AMLO Cap. 615 HK",
+      severity: "required",
+    },
+    {
+      jurisdiction: "HK",
+      requirement: "FATF Travel Rule — threshold HKD 8,000",
+      status: "passed",
+      reference: "FATF Rec. 16, HKMA Circular 2023",
+      severity: "required",
+    },
+    {
+      jurisdiction: "HK",
+      requirement: "HKMA AML/CFT correspondent banking checks",
+      status: "passed",
+      reference: "HKMA SPM AML/CFT 2018",
+      severity: "required",
+    },
+    {
+      jurisdiction: "CN",
+      requirement: "SAFE FX registration for import payment",
+      status: "pending_exporter",
+      reference: "SAFE Notice 2019/28",
+      severity: "required",
+    },
+    {
+      jurisdiction: "CN",
+      requirement: "Chinese customs HS code declaration (8544.42)",
+      status: "passed",
+      reference: "Customs Law PRC Art. 24",
+      severity: "required",
+    },
+    {
+      jurisdiction: "CN",
+      requirement: "MOFCOM entity check — no restrictions",
+      status: "passed",
+      reference: "MOFCOM Unreliable Entity List",
+      severity: "required",
+    },
+    {
+      jurisdiction: "CN",
+      requirement: "VAT import — 13% standard rate applicable",
+      status: "passed",
+      reference: "PRC VAT Law 2017",
+      severity: "info",
+    },
+    {
+      jurisdiction: "HK",
+      requirement: "Sanctions screening — OFAC + HK list",
+      status: "passed",
+      reference: "OFAC SDN + HKMA sanctions",
+      severity: "blocking",
+    },
+  ],
+  policyCount: 11,
+  overallStatus: "CLEAR",
+  decisionReasons: ["All jurisdictions cleared", "No sanctions matches", "FX controls acknowledged"],
+  riskScore: 28,
+  travelRule: {
+    applicable: true,
+    requiredOriginatorFields: ["name", "account_number", "address", "national_id"],
+    requiredBeneficiaryFields: ["name", "account_number", "address"],
+  },
+  passportHash: "a3f8b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1",
+};

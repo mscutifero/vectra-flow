@@ -1,4 +1,6 @@
 .worktrees/
-agentdb.rvf
-agentdb.rvf.lock
-ruvector.db
+node_modules/
+dist/
+.next/
+.env
+*.local
