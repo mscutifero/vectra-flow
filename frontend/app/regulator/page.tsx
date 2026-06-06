@@ -1,9 +1,13 @@
-// TODO: Implement regulator dashboard with compliance audit trail
+import RegulatorView from '@/components/RegulatorView';
+
 export default function RegulatorPage() {
   return (
     <div>
-      <h1>Regulator Dashboard</h1>
-      {/* TODO: <RegulatorView /> */}
+      <h1 className="text-2xl font-bold mb-2">Regulator View</h1>
+      <p className="text-gray-400 mb-6">
+        HKMA / SFC compliance trail verification. Zero PII exposed.
+      </p>
+      <RegulatorView />
     </div>
   );
 }
