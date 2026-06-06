@@ -1,8 +1,15 @@
 import { Router, Request, Response } from 'express';
 import { tradeStore } from '../server';
 import { TradeSchema, Trade } from '../types';
+import { verifyDocument } from '../services/claude';
 
 const router = Router();
+
+// GET / — list all trades
+router.get('/', (_req: Request, res: Response) => {
+  const trades = Array.from(tradeStore.values()) as Trade[];
+  res.json({ trades });
+});
 
 // POST / — create a new trade
 router.post('/', (req: Request, res: Response) => {
@@ -84,6 +91,50 @@ router.post('/:id/fund', (req: Request, res: Response) => {
   tradeStore.set(id, updatedTrade);
 
   res.json({ success: true, data: updatedTrade });
+});
+
+// POST /:id/ship — upload shipping doc and verify via oracle
+router.post('/:id/ship', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { documentBase64, documentMediaType } = req.body as {
+    documentBase64?: string;
+    documentMediaType?: 'image/png' | 'image/jpeg' | 'application/pdf';
+  };
+
+  if (!documentBase64 || !documentMediaType) {
+    res.status(400).json({
+      success: false,
+      error: 'Missing required fields: documentBase64, documentMediaType',
+    });
+    return;
+  }
+
+  const trade = tradeStore.get(id) as Trade | undefined;
+  if (!trade) {
+    res.status(404).json({ success: false, error: `Trade not found: ${id}` });
+    return;
+  }
+
+  const tradeContext = [
+    `Trade ID: ${trade.tradeId}`,
+    `Importer: ${trade.importer}`,
+    `Exporter: ${trade.exporter}`,
+    `Amount: ${trade.amount} USDC`,
+    `Goods: ${trade.goodsCategory}`,
+    `Corridor: ${trade.corridor.join(' → ')}`,
+  ].join('\n');
+
+  const verification = await verifyDocument({
+    documentBase64,
+    documentMediaType,
+    purchaseOrderContext: tradeContext,
+  });
+
+  res.json({
+    tradeId: id,
+    verification,
+    escrowState: trade.escrowState,
+  });
 });
 
 export default router;
