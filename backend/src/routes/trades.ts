@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { tradeStore } from '../server';
 import { TradeSchema, Trade } from '../types';
 import { verifyDocument } from '../services/claude';
+import { createEscrowOnChain, fundEscrowFromVault, getTxUrl, VAULT_COP_ADDRESS } from '../services/chain';
 
 /** Strip characters that could be used for prompt injection in trade context fields. */
 function sanitizeForContext(input: string): string {
@@ -76,10 +77,9 @@ router.get('/:id', (req: Request, res: Response) => {
   res.json({ success: true, data: trade });
 });
 
-// POST /:id/fund — mark trade as funded, record fundTx
-router.post('/:id/fund', (req: Request, res: Response) => {
+// POST /:id/fund — create escrow on-chain and fund from vault
+router.post('/:id/fund', async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { fundTx } = req.body;
 
   const trade = tradeStore.get(id) as Trade | undefined;
 
@@ -88,18 +88,43 @@ router.post('/:id/fund', (req: Request, res: Response) => {
     return;
   }
 
-  const updatedTrade: Trade = {
-    ...trade,
-    escrowState: 'FUNDED',
-    txHashes: {
-      ...trade.txHashes,
-      fundTx: fundTx ?? undefined,
-    },
-  };
+  try {
+    const deadlineUnix = Math.floor(Date.now() / 1000) + 7 * 86400;
+    const passportHash = trade.txHashes.passportHash ?? id;
 
-  tradeStore.set(id, updatedTrade);
+    const createTxHash = await createEscrowOnChain({
+      escrowId: id,
+      importer: trade.importer,
+      exporter: trade.exporter,
+      amountUsdc: trade.amount,
+      deadlineUnix,
+      passportHash,
+    });
 
-  res.json({ success: true, data: updatedTrade });
+    const fundTxHash = await fundEscrowFromVault({
+      escrowId: id,
+      vaultAddress: VAULT_COP_ADDRESS,
+      amountUsdc: trade.amount,
+    });
+
+    const updatedTrade: Trade = {
+      ...trade,
+      escrowState: 'FUNDED',
+      txHashes: {
+        ...trade.txHashes,
+        createTx: createTxHash,
+        fundTx: fundTxHash,
+        explorerUrl: getTxUrl(fundTxHash),
+      },
+    };
+
+    tradeStore.set(id, updatedTrade);
+    res.json({ success: true, data: updatedTrade });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Blockchain transaction failed';
+    console.error('[trades/fund] error:', message);
+    res.status(500).json({ success: false, error: message });
+  }
 });
 
 // POST /:id/ship — upload shipping doc and verify via oracle

@@ -67,6 +67,8 @@ export const TradeSchema = z.object({
     fundTx: z.string().optional(),
     releaseTx: z.string().optional(),
     refundTx: z.string().optional(),
+    passportHash: z.string().optional(),
+    explorerUrl: z.string().optional(),
   }).default({}),
   createdAt: z.string(),  // ISO date
 });

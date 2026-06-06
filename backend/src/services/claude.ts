@@ -62,11 +62,19 @@ function getClient(): Anthropic {
 
 const KB_DIR = join(__dirname, '../data/kb');
 
-const kbContent = {
-  CO: readFileSync(join(KB_DIR, 'CO.md'), 'utf-8'),
-  HK: readFileSync(join(KB_DIR, 'HK.md'), 'utf-8'),
-  CN: readFileSync(join(KB_DIR, 'CN.md'), 'utf-8'),
-};
+const kbCache: Record<string, string> = {};
+
+function loadKb(countryCode: string): string {
+  if (kbCache[countryCode]) return kbCache[countryCode];
+  const filePath = join(KB_DIR, `${countryCode.toUpperCase()}.md`);
+  try {
+    const content = readFileSync(filePath, 'utf-8');
+    kbCache[countryCode] = content;
+    return content;
+  } catch {
+    return '';
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Helper: invoke Claude with tool_use and return raw parsed input
@@ -218,12 +226,17 @@ export async function harmonizeCompliance(params: {
 }): Promise<CompliancePassport> {
   const client = getClient();
 
-  // KB placed first in system prompt for prompt-cache stability
-  const kbSection = [
-    `## Colombia (CO) Compliance Knowledge\n${kbContent.CO}`,
-    `## Hong Kong (HK) Compliance Knowledge\n${kbContent.HK}`,
-    `## China (CN) Compliance Knowledge\n${kbContent.CN}`,
-  ].join('\n\n');
+  // Load KB dynamically for all jurisdictions in the corridor
+  const jurisdictions = [params.originCountry, params.transitHub, params.destinationCountry]
+    .filter((c, i, arr) => c && arr.indexOf(c) === i);
+
+  const kbSection = jurisdictions
+    .map((code) => {
+      const content = loadKb(code);
+      return content ? `## ${code} Compliance Knowledge\n${content}` : '';
+    })
+    .filter(Boolean)
+    .join('\n\n');
 
   const systemPrompt = `${kbSection}
 
@@ -266,21 +279,40 @@ Also determine:
     (c, i, arr) => c && arr.indexOf(c) === i,
   );
 
-  // Deterministic sanctions check (NOT via LLM)
-  const sanctionsPath = join(__dirname, '../data/sanctions.sample.json');
-  const sanctions = JSON.parse(readFileSync(sanctionsPath, 'utf-8')) as { sanctioned: string[] };
+  // Deterministic sanctions check against OFAC SDN list (NOT via LLM)
+  const sanctionsPath = join(__dirname, '../data/sanctions-ofac.json');
+  const sanctionsList = JSON.parse(readFileSync(sanctionsPath, 'utf-8')) as string[];
 
   const decisionReasons = [...partial.decisionReasons];
   let overallStatus = partial.overallStatus;
 
   const normalizedExporter = normalizeName(params.exporterName);
-  if (
-    sanctions.sanctioned.some((s) =>
-      normalizedExporter.includes(normalizeName(s)),
-    )
-  ) {
+  const normalizedImporter = normalizeName(params.importerName);
+
+  // Match requires the full normalized query to equal a sanctions entry,
+  // or the sanctions entry to be fully contained in the query (for entity names within longer strings).
+  // Minimum 6 chars to avoid partial-name false positives.
+  function isSanctionsMatch(query: string, entry: string): boolean {
+    if (query === entry) return true;
+    if (entry.length >= 6 && query.includes(entry)) return true;
+    if (query.length >= 6 && entry.includes(query)) return true;
+    return false;
+  }
+
+  const isExporterSanctioned = sanctionsList.some((s) =>
+    isSanctionsMatch(normalizedExporter, normalizeName(s)),
+  );
+  const isImporterSanctioned = sanctionsList.some((s) =>
+    isSanctionsMatch(normalizedImporter, normalizeName(s)),
+  );
+
+  if (isExporterSanctioned) {
     overallStatus = 'BLOCKED';
-    decisionReasons.push('Exporter matches sanctions list');
+    decisionReasons.push('Exporter matches OFAC SDN sanctions list');
+  }
+  if (isImporterSanctioned) {
+    overallStatus = 'BLOCKED';
+    decisionReasons.push('Importer matches OFAC SDN sanctions list');
   }
 
   // Compute passport hash over sorted obligations
@@ -304,7 +336,7 @@ Also determine:
 }
 
 // ---------------------------------------------------------------------------
-// Function 3: scoreCreditRisk (rule-based stub)
+// Function 3: scoreCreditRisk (Claude-powered)
 // ---------------------------------------------------------------------------
 
 export async function scoreCreditRisk(params: {
@@ -313,14 +345,83 @@ export async function scoreCreditRisk(params: {
   goodsCategory: string;
   corridor: string[];
 }): Promise<CreditAssessment> {
-  const score =
-    params.amount <= 50000 && params.goodsCategory === 'consumer electronics' ? 75 : 60;
+  const client = new Anthropic();
+
+  const corridorStr = params.corridor.join(' → ');
+  const prompt = `You are a trade finance credit analyst. Assess the credit risk for this trade:
+
+- Importer: ${sanitizeForPrompt(params.importerName)}
+- Amount: USD ${params.amount}
+- Goods: ${sanitizeForPrompt(params.goodsCategory)}
+- Corridor: ${corridorStr}
+
+Provide a credit risk assessment as JSON with exactly these fields:
+- score: number 0-100 (higher = less risky, 75+ is good, below 50 is high risk)
+- rationale: string explaining your assessment (2-3 sentences)
+- suggestedApr: number (annual percentage rate for financing, typically 6-18%)
+- suggestedTenorMonths: number (repayment period, typically 1-6 months)
+- recommendation: one of "APPROVE", "APPROVE_WITH_CONDITIONS", "REJECT"
+
+Consider: trade amount relative to typical SME trade finance, goods liquidity/resale value, corridor risk factors (political stability, FX volatility, trade restrictions), and importer profile.
+
+Return ONLY valid JSON, no markdown.`;
+
+  const response = await client.messages.create({
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: 500,
+    messages: [{ role: 'user', content: prompt }],
+  });
+
+  const text = response.content[0].type === 'text' ? response.content[0].text : '';
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error('Credit scoring: failed to parse Claude response');
+  }
+
+  const parsed = JSON.parse(jsonMatch[0]);
+  return {
+    score: Math.max(0, Math.min(100, Number(parsed.score))),
+    rationale: String(parsed.rationale),
+    suggestedApr: Number(parsed.suggestedApr),
+    suggestedTenorMonths: Number(parsed.suggestedTenorMonths),
+    recommendation: parsed.recommendation === 'REJECT' ? 'REJECT'
+      : parsed.recommendation === 'APPROVE_WITH_CONDITIONS' ? 'APPROVE_WITH_CONDITIONS'
+      : 'APPROVE',
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Function 4: screenSanctions (standalone OFAC screening)
+// ---------------------------------------------------------------------------
+
+export interface SanctionsScreenResult {
+  clear: boolean;
+  entities: Array<{ name: string; sanctioned: boolean; matchedEntry?: string }>;
+}
+
+export function screenSanctions(names: string[]): SanctionsScreenResult {
+  const sanctionsPath = join(__dirname, '../data/sanctions-ofac.json');
+  const sanctionsList = JSON.parse(readFileSync(sanctionsPath, 'utf-8')) as string[];
+
+  function isSanctionsMatch(query: string, entry: string): boolean {
+    if (query === entry) return true;
+    if (entry.length >= 6 && query.includes(entry)) return true;
+    if (query.length >= 6 && entry.includes(query)) return true;
+    return false;
+  }
+
+  const entities = names.map((name) => {
+    const normalized = normalizeName(name);
+    const match = sanctionsList.find((s) => isSanctionsMatch(normalized, normalizeName(s)));
+    return {
+      name,
+      sanctioned: !!match,
+      ...(match ? { matchedEntry: match } : {}),
+    };
+  });
 
   return {
-    score,
-    rationale: `Rule-based assessment: ${params.goodsCategory} import of USD ${params.amount}`,
-    suggestedApr: score > 70 ? 8.5 : 12.0,
-    suggestedTenorMonths: 3,
-    recommendation: score >= 60 ? 'APPROVE' : 'REJECT',
+    clear: entities.every((e) => !e.sanctioned),
+    entities,
   };
 }

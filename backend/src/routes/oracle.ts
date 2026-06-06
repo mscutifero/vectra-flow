@@ -119,4 +119,43 @@ router.post('/verify', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
+/**
+ * POST /api/oracle/manual-release
+ *
+ * Manual override to release escrow when AI oracle gives HOLD.
+ * Demo-only — in production this would require multi-sig approval.
+ */
+router.post('/manual-release', async (req: Request, res: Response): Promise<void> => {
+  const { escrowId } = req.body as { escrowId?: string };
+
+  if (!escrowId) {
+    res.status(400).json({ success: false, error: 'Missing escrowId' });
+    return;
+  }
+
+  const trade = tradeStore.get(escrowId) as Trade | undefined;
+  if (!trade) {
+    res.status(404).json({ success: false, error: `Trade not found: ${escrowId}` });
+    return;
+  }
+
+  const releaseTx = await releaseEscrowOnChain({ escrowId, docHash: 'manual-override' });
+
+  const updatedTrade: Trade = {
+    ...trade,
+    escrowState: 'RELEASED',
+    txHashes: {
+      ...trade.txHashes,
+      releaseTx,
+    },
+  };
+  tradeStore.set(escrowId, updatedTrade);
+
+  res.json({
+    escrowId,
+    releaseTx,
+    escrowState: 'RELEASED',
+  });
+});
+
 export default router;

@@ -5,28 +5,43 @@ import oracleRouter from './routes/oracle';
 import complianceRouter from './routes/compliance';
 import regulatorRouter from './routes/regulator';
 import tradesRouter from './routes/trades';
+import vaultRouter from './routes/vault';
+import v1Router from './routes/v1/index';
+import keysRouter from './routes/v1/keys';
+import { getTrade, setTrade, getAllTrades } from './services/db';
 
 dotenv.config();
 
 const app = express();
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: process.env.FRONTEND_URL || /^http:\/\/localhost:\d+$/,
   methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type'],
+  allowedHeaders: ['Content-Type', 'x-api-key', 'x-admin-secret'],
 }));
-app.use(express.json({ limit: '10mb' }));  // big for base64 images
+app.use(express.json({ limit: '10mb' }));
 
-// In-memory trade store — exported so routes can use it
-export const tradeStore = new Map<string, unknown>();
+// SQLite-backed trade store — exposes Map-like interface so routes continue to work
+export const tradeStore = {
+  get(id: string): unknown { return getTrade(id); },
+  set(id: string, trade: unknown): void { setTrade(id, trade as any); },
+  values(): unknown[] { return getAllTrades(); },
+};
 
 // Health
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'corridor-backend' }));
+app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'vectra-flow-api' }));
 
-// Routes
+// Dashboard routes (internal, no auth)
 app.use('/api/oracle', oracleRouter);
 app.use('/api/compliance', complianceRouter);
 app.use('/api/regulator', regulatorRouter);
 app.use('/api/trades', tradesRouter);
+app.use('/api/vault', vaultRouter);
+
+// API key management (no auth required for create/usage — handled internally)
+app.use('/v1/keys', keysRouter);
+
+// Public API v1 (requires x-api-key)
+app.use('/v1', v1Router);
 
 // Centralized error handler — must have 4 parameters to be recognized by Express as an error handler.
 // Logs full error server-side and returns a generic message to the client to avoid leaking internals.
@@ -37,7 +52,7 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 
 const PORT = process.env.PORT || 3001;
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`Corridor backend running on port ${PORT}`));
+  app.listen(PORT, () => console.log(`Vectra Flow API running on port ${PORT}`));
 }
 
 export default app;

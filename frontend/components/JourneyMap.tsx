@@ -3,12 +3,13 @@
 import { motion } from 'framer-motion';
 
 const FLAGS: Record<string, string> = {
-  CO: '🇨🇴',
-  HK: '🇭🇰',
-  CN: '🇨🇳',
-  BR: '🇧🇷',
-  MX: '🇲🇽',
-  US: '🇺🇸',
+  AR: '🇦🇷', BO: '🇧🇴', BR: '🇧🇷', CL: '🇨🇱', CO: '🇨🇴',
+  CR: '🇨🇷', CU: '🇨🇺', DO: '🇩🇴', EC: '🇪🇨', SV: '🇸🇻',
+  GT: '🇬🇹', HN: '🇭🇳', MX: '🇲🇽', NI: '🇳🇮', PA: '🇵🇦',
+  PY: '🇵🇾', PE: '🇵🇪', PR: '🇵🇷', UY: '🇺🇾', VE: '🇻🇪',
+  CN: '🇨🇳', HK: '🇭🇰', TW: '🇹🇼', JP: '🇯🇵', KR: '🇰🇷',
+  VN: '🇻🇳', TH: '🇹🇭', MY: '🇲🇾', SG: '🇸🇬', IN: '🇮🇳',
+  ID: '🇮🇩', PH: '🇵🇭',
 };
 
 const ROLES: Record<number, string> = {
@@ -36,14 +37,14 @@ export interface JourneyMapProps {
 
 function StatusBadge({ status }: { status: JourneyMapProps['overallStatus'] }) {
   const config = {
-    CLEAR: { label: 'GO ✓', bg: 'bg-green-900', border: 'border-green-500', text: 'text-green-400' },
-    ACTION_REQUIRED: { label: 'HOLD ⚠', bg: 'bg-amber-900', border: 'border-amber-500', text: 'text-amber-400' },
-    BLOCKED: { label: 'BLOCK ✗', bg: 'bg-red-900', border: 'border-red-500', text: 'text-red-400' },
+    CLEAR: { label: 'CLEAR', bg: 'bg-mint-400/10', border: 'border-mint-400/50', text: 'text-mint-400', shadow: 'shadow-glow-green' },
+    ACTION_REQUIRED: { label: 'HOLD', bg: 'bg-amber-500/10', border: 'border-amber-500/50', text: 'text-amber-400', shadow: '' },
+    BLOCKED: { label: 'BLOCKED', bg: 'bg-red-500/10', border: 'border-red-500/50', text: 'text-red-400', shadow: '' },
   }[status];
 
   return (
-    <div className={`inline-flex items-center px-6 py-3 rounded-full border-2 ${config.bg} ${config.border}`}>
-      <span className={`text-2xl font-bold tracking-wider ${config.text}`}>{config.label}</span>
+    <div className={`inline-flex items-center px-6 py-3 rounded-full border ${config.bg} ${config.border} ${config.shadow}`}>
+      <span className={`text-xl font-extrabold tracking-wider ${config.text}`}>{config.label}</span>
     </div>
   );
 }
@@ -52,38 +53,41 @@ function ObligationCard({ ob }: { ob: Obligation }) {
   const isPassed = ob.status === 'passed' || ob.status === 'auto-filed' || ob.status === 'compliant';
   const isBlocked = ob.status === 'blocked' || ob.status === 'failed';
 
-  const icon = isBlocked ? '✗' : isPassed ? '✓' : '⚠';
   const colorClass = isBlocked
-    ? 'border-red-700 bg-red-950 text-red-300'
+    ? 'border-red-500/30 bg-red-500/5 text-red-300'
     : isPassed
-    ? 'border-green-700 bg-green-950 text-green-300'
-    : 'border-amber-700 bg-amber-950 text-amber-300';
+    ? 'border-mint-400/30 bg-mint-400/5 text-mint-400'
+    : 'border-amber-500/30 bg-amber-500/5 text-amber-300';
+
+  const icon = isBlocked ? '✗' : isPassed ? '✓' : '⚠';
 
   return (
-    <div className={`border rounded px-3 py-2 text-xs ${colorClass}`}>
+    <div className={`border rounded-lg px-3 py-2 text-xs ${colorClass}`}>
       <span className="font-bold mr-1">{icon}</span>
       {ob.requirement}
-      <span className="text-gray-500 ml-1 text-xs">({ob.status})</span>
+      <span className="opacity-50 ml-1">({ob.status})</span>
     </div>
   );
 }
 
 function RiskMeter({ score }: { score: number }) {
   const color =
-    score < 40 ? 'bg-green-500' : score < 70 ? 'bg-amber-500' : 'bg-red-500';
+    score < 40 ? 'bg-mint-400' : score < 70 ? 'bg-amber-400' : 'bg-red-400';
+  const glowColor =
+    score < 40 ? 'shadow-glow-green' : '';
   const label =
     score < 40 ? 'Low Risk' : score < 70 ? 'Medium Risk' : 'High Risk';
 
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs text-gray-500 w-16">Risk Score</span>
-      <div className="flex-1 bg-gray-800 rounded-full h-2">
+      <span className="text-xs text-gray-500 font-semibold w-16">Risk</span>
+      <div className={`flex-1 bg-navy-800 rounded-full h-2.5 ${glowColor}`}>
         <div
-          className={`h-2 rounded-full transition-all duration-700 ${color}`}
+          className={`h-2.5 rounded-full transition-all duration-700 ${color}`}
           style={{ width: `${Math.min(100, score)}%` }}
         />
       </div>
-      <span className="text-xs text-gray-400 w-24 text-right">
+      <span className="text-xs text-gray-400 w-28 text-right font-mono">
         {score}/100 — {label}
       </span>
     </div>
@@ -93,14 +97,14 @@ function RiskMeter({ score }: { score: number }) {
 function SkeletonPulse() {
   return (
     <div className="animate-pulse space-y-4">
-      <div className="h-6 bg-gray-800 rounded w-1/2" />
-      <div className="h-16 bg-gray-800 rounded w-40 mx-auto" />
+      <div className="h-6 bg-teal-900 rounded w-1/2" />
+      <div className="h-16 bg-teal-900 rounded w-40 mx-auto" />
       <div className="flex gap-4 justify-center">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-20 w-28 bg-gray-800 rounded" />
+          <div key={i} className="h-20 w-28 bg-teal-900 rounded-lg" />
         ))}
       </div>
-      <div className="h-24 bg-gray-800 rounded" />
+      <div className="h-24 bg-teal-900 rounded" />
     </div>
   );
 }
@@ -116,7 +120,7 @@ export default function JourneyMap({
 }: JourneyMapProps) {
   if (isLoading) {
     return (
-      <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+      <div className="glass border border-teal-800/40 rounded-2xl p-6">
         <SkeletonPulse />
       </div>
     );
@@ -128,20 +132,19 @@ export default function JourneyMap({
   }, {});
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-6">
-      {/* Header banner */}
+    <div className="glass border border-teal-800/40 rounded-2xl p-6 space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="text-sm text-gray-400 font-mono">
-          <span className="text-blue-400 font-semibold">{corridor.length} jurisdictions</span>
+          <span className="text-cyan-400 font-semibold">{corridor.length} jurisdictions</span>
           {' · '}
-          <span className="text-white font-semibold">{policyCount} policy obligations</span>
+          <span className="text-white font-semibold">{policyCount} obligations</span>
           {' · '}
-          <span className="text-purple-400">AI-harmonized</span>
+          <span className="text-mint-400">AI-harmonized</span>
         </div>
-        <div className="text-xs text-gray-600 font-mono">HKTE Hackathon 2026</div>
       </div>
 
-      {/* Status badge */}
+      {/* Status */}
       <div className="flex justify-center">
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
@@ -162,7 +165,7 @@ export default function JourneyMap({
               transition={{ delay: i * 0.2, duration: 0.3 }}
               className="flex flex-col items-center"
             >
-              <div className="bg-gray-800 border border-gray-700 rounded-lg px-5 py-3 text-center">
+              <div className="glass border border-teal-700/60 rounded-xl px-5 py-3 text-center hover:-translate-y-0.5 transition-all duration-200">
                 <div className="text-2xl mb-1">{FLAGS[code] ?? '🌐'}</div>
                 <div className="text-white font-bold text-sm">{code}</div>
                 <div className="text-gray-500 text-xs mt-0.5 font-mono">
@@ -177,25 +180,25 @@ export default function JourneyMap({
                 transition={{ delay: i * 0.2 + 0.15, duration: 0.25 }}
                 className="flex items-center"
               >
-                <div className="w-8 h-0.5 bg-blue-600" />
-                <div className="text-blue-400 text-lg -ml-1">▶</div>
+                <div className="w-8 h-0.5 bg-gradient-to-r from-cyan-400 to-mint-400" />
+                <div className="text-cyan-400 text-lg -ml-1">▶</div>
               </motion.div>
             )}
           </div>
         ))}
       </div>
 
-      {/* Obligations grid */}
+      {/* Obligations */}
       <div>
-        <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-3 font-semibold">
+        <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-3 font-bold">
           Compliance Obligations
         </h3>
         <div className="grid grid-cols-3 gap-4">
           {corridor.map((code) => (
             <div key={code} className="space-y-2">
-              <div className="flex items-center gap-1 mb-2">
+              <div className="flex items-center gap-1.5 mb-2">
                 <span className="text-base">{FLAGS[code] ?? '🌐'}</span>
-                <span className="text-xs font-semibold text-gray-300">{code}</span>
+                <span className="text-xs font-bold text-gray-300">{code}</span>
               </div>
               {(byJurisdiction[code]?.length ?? 0) > 0 ? (
                 byJurisdiction[code].map((ob, j) => (
@@ -212,14 +215,14 @@ export default function JourneyMap({
       {/* Decision reasons */}
       {decisionReasons.length > 0 && (
         <div>
-          <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-2 font-semibold">
+          <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-2 font-bold">
             Decision Reasons
           </h3>
           <div className="flex flex-wrap gap-2">
             {decisionReasons.map((reason, i) => (
               <span
                 key={i}
-                className="bg-gray-800 border border-gray-700 text-gray-300 text-xs px-3 py-1 rounded-full"
+                className="bg-teal-900/50 border border-teal-700/40 text-gray-300 text-xs px-3 py-1.5 rounded-full"
               >
                 {reason}
               </span>
@@ -228,7 +231,7 @@ export default function JourneyMap({
         </div>
       )}
 
-      {/* Risk score meter */}
+      {/* Risk meter */}
       <RiskMeter score={riskScore} />
     </div>
   );

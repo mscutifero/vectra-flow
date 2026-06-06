@@ -2,11 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom color vars */
 :root {
-  --corridor-blue: #1a56db;
-  --corridor-green: #057a55;
-  --corridor-amber: #d97706;
-  --corridor-red: #e02424;
-  --hk-red: #de2910;
+  --navy-deep: #0b192C;
+  --cyan-accent: #00ffff;
+  --mint-accent: #2ecc71;
+  --teal-surface: #0d2d3a;
+  --teal-border: #134152;
+}
+
+body {
+  background: linear-gradient(180deg, #0d2d3a 0%, #0b192C 40%, #060e1a 100%);
+  min-height: 100vh;
+}
+
+@layer base {
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer utilities {
+  .glass {
+    background: rgba(13, 45, 58, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .glass-nav {
+    background: rgba(11, 25, 44, 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .border-glow-cyan {
+    border-color: rgba(0, 255, 255, 0.3);
+    box-shadow: 0 0 12px rgba(0, 255, 255, 0.08);
+  }
+  .border-glow-green {
+    border-color: rgba(46, 204, 113, 0.3);
+    box-shadow: 0 0 12px rgba(46, 204, 113, 0.08);
+  }
+  .text-gradient-cyan {
+    background: linear-gradient(135deg, #00ffff 0%, #2ecc71 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 }

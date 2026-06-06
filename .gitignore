@@ -4,3 +4,9 @@ dist/
 .next/
 .env
 *.local
+data/
+.DS_Store
+*.tsbuildinfo
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/

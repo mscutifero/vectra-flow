@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 
-const DEMO_HASH = '0xcorridor-demo-2026-hkte-hackathon-maria-restrepo-4500-usdc';
 
 const FLAGS: Record<string, string> = {
   CO: '🇨🇴', HK: '🇭🇰', CN: '🇨🇳', BR: '🇧🇷', MX: '🇲🇽', US: '🇺🇸',
@@ -99,10 +98,18 @@ export default function RegulatorView() {
           </button>
         </div>
         <button
-          onClick={() => setTxHash(DEMO_HASH)}
+          onClick={async () => {
+            try {
+              const res = await api.listTrades?.() ?? await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') + '/api/trades').then(r => r.json());
+              const trades = res.trades ?? [];
+              const last = trades[trades.length - 1];
+              if (last?.txHashes?.fundTx) setTxHash(last.txHashes.fundTx);
+              else if (last?.tradeId) setTxHash(last.tradeId);
+            } catch {}
+          }}
           className="text-xs text-blue-500 hover:text-blue-400 transition-colors"
         >
-          ↗ Pre-fill hero demo hash
+          Load latest trade hash
         </button>
       </div>
 

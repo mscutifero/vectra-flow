@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3001';
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export async function apiFetch<T = any>(
   path: string,
@@ -19,6 +19,9 @@ export const api = {
   createTrade: (body: Record<string, any>) =>
     apiFetch('/api/trades', { method: 'POST', body: JSON.stringify(body) }),
 
+  listTrades: () =>
+    apiFetch<{ trades: any[] }>('/api/trades'),
+
   harmonize: (body: Record<string, any>) =>
     apiFetch('/api/compliance/harmonize', { method: 'POST', body: JSON.stringify(body) }),
 
@@ -33,4 +36,7 @@ export const api = {
 
   regulatorLookup: (txHash: string) =>
     apiFetch(`/api/regulator/lookup/${txHash}`),
+
+  manualRelease: (escrowId: string) =>
+    apiFetch('/api/oracle/manual-release', { method: 'POST', body: JSON.stringify({ escrowId }) }),
 };
