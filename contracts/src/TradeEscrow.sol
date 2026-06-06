@@ -106,7 +106,7 @@ contract TradeEscrow {
         uint64  deadline,
         bytes32 passportHash
     ) external onlyOwner {
-        require(escrows[escrowId].state == State.None, "TradeEscrow: escrow already exists");
+        require(escrows[escrowId].amount == 0, "TradeEscrow: escrow already exists");
         require(importer != address(0), "TradeEscrow: zero importer");
         require(exporter != address(0), "TradeEscrow: zero exporter");
         require(amount > 0, "TradeEscrow: zero amount");
