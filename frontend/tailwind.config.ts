@@ -6,7 +6,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: { 50:"var(--violet-50)",100:"var(--violet-100)",200:"var(--violet-200)",300:"var(--violet-300)",400:"var(--violet-400)",500:"var(--violet-500)",600:"var(--violet-600)",700:"var(--violet-700)",800:"var(--violet-800)",900:"var(--violet-900)" },
+        brand: { 50:"var(--brand-50)",100:"var(--brand-100)",200:"var(--brand-200)",300:"var(--brand-300)",400:"var(--brand-400)",500:"var(--brand-500)",600:"var(--brand-600)",700:"var(--brand-700)",800:"var(--brand-800)",900:"var(--brand-900)" },
+        mint: { 50:"var(--mint-50)",100:"var(--mint-100)",200:"var(--mint-200)",300:"var(--mint-300)",400:"var(--mint-400)",500:"var(--mint-500)",600:"var(--mint-600)" },
         canvas:"var(--bg-canvas)", surface:"var(--bg-surface)", subtle:"var(--bg-subtle)", muted:"var(--bg-muted)",
         fg:{ DEFAULT:"var(--fg-primary)", secondary:"var(--fg-secondary)", tertiary:"var(--fg-tertiary)", brand:"var(--fg-brand)" },
         border:{ subtle:"var(--border-subtle)", DEFAULT:"var(--border-default)", strong:"var(--border-strong)" },

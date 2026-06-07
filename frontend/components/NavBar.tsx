@@ -38,13 +38,9 @@ export default function NavBar() {
     <nav className="bg-surface border-b border-border sticky top-0 z-50">
       <div className="max-w-content mx-auto px-4 sm:px-6 h-14 flex items-center gap-4 sm:gap-6">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="w-7 h-7 bg-brand-500 grid place-items-center">
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4">
-              <path d="M4 5l8 14 8-14" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </span>
+          <img src="/logo.png" alt="Vectra Flow" className="h-7 w-auto" />
           <span className="text-[15px] font-bold text-fg tracking-tight">
-            Vectra Flow
+            Vectra Flow <span className="text-[10px] font-mono border border-border-strong px-1.5 py-0.5 text-fg-secondary ml-1 align-middle">API</span>
           </span>
         </Link>
 
@@ -133,7 +129,7 @@ export default function NavBar() {
             </span>
             <Link
               href="/developers"
-              className="bg-brand-500 text-white text-xs font-semibold px-4 py-2 hover:bg-brand-600 transition-colors"
+              className="bg-gradient-to-r from-[#1A4D4F] to-[#2ECC71] hover:from-[#154040] hover:to-[#27AE60] text-white text-xs font-semibold px-4 py-2 transition-all"
             >
               Get API key
             </Link>

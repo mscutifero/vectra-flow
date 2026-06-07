@@ -86,7 +86,7 @@ export default function Home() {
               suppliers — AI compliance, on-chain escrow and isolated vaults, cleared through Hong Kong.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/trade" className="bg-brand-500 hover:bg-brand-600 text-white px-6 py-3.5 text-sm font-semibold flex items-center gap-2 transition-colors">
+              <Link href="/trade" className="bg-gradient-to-r from-[#1A4D4F] to-[#2ECC71] hover:from-[#154040] hover:to-[#27AE60] text-white px-6 py-3.5 text-sm font-semibold flex items-center gap-2 transition-all">
                 Run a live trade <ArrowRight size={16} />
               </Link>
               <Link href="/developers" className="border border-border-strong text-fg px-6 py-3.5 text-sm font-semibold hover:bg-subtle transition-colors">
@@ -224,7 +224,7 @@ export default function Home() {
           Plug into the corridor in an afternoon. Sandbox keys are free and live right now.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
-          <Link href="/developers" className="bg-brand-500 hover:bg-brand-600 text-white px-7 py-3.5 text-sm font-semibold flex items-center gap-2 transition-colors">
+          <Link href="/developers" className="bg-gradient-to-r from-[#1A4D4F] to-[#2ECC71] hover:from-[#154040] hover:to-[#27AE60] text-white px-7 py-3.5 text-sm font-semibold flex items-center gap-2 transition-all">
             Get your API key <ArrowRight size={16} />
           </Link>
           <Link href="/trade" className="border border-border-strong text-fg px-7 py-3.5 text-sm font-semibold hover:bg-subtle transition-colors">
