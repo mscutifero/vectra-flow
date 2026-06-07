@@ -10,3 +10,17 @@ data/
 contracts/artifacts/
 contracts/cache/
 contracts/typechain-types/
+
+# Internal / working files
+.pagecast/
+.claude/
+agentdb.*
+ruvector.db
+*.bak
+test-*.mjs
+SESSION_HANDOFF.md
+SECURITY_REPORT.md
+PITCH_DECK.md
+temporary assets/
+Vectra_Flow_Operational_Guide_Judge.pdf
+screenshots/

@@ -1,122 +1,174 @@
-# Vectra Flow — The Settlement Layer Beneath the Rails
+# Vectra Flow
 
-> **HKTE Fintech Hackathon 2026** · Track: HK Financial Infrastructure
-> *Programmable CNH clearing for LatAm–China cross-border trade*
+**The programmable settlement layer for LatAm-China cross-border trade.**
 
-Vectra Flow is the **infrastructure layer fintechs plug into** to pay and finance overseas
-suppliers. One REST API gives them AI compliance, on-chain escrow, and isolated market vaults —
-with every dollar clearing through Hong Kong. The fintech keeps the customer; we move the money.
+One REST API. AI compliance. On-chain escrow. Isolated market vaults. Every dollar clears through Hong Kong.
 
-```bash
-curl https://backend-deep-admin-s-projects.vercel.app/v1/escrow/create \
-  -H "x-api-key: vf_live_…" \
-  -d '{ "importer":"Maria Restrepo", "exporter":"Shenzhen Brightway",
-        "amount":4500, "corridor":["CO","HK","CN"],
-        "goodsCategory":"Consumer Electronics" }'
-# → { "escrowState": "FUNDED", "settledIn": "41s" }
-```
+> HKTE Fintech Hackathon 2026 — Track: HK Financial Infrastructure
 
-## What's inside
+---
 
-| Surface | What it does |
-|---|---|
-| **`/v1/*` public API** | The product. Key-authed, rate-limited, metered endpoints any fintech integrates against. |
-| **Developer console** (`/developers`) | Live in-browser playground that calls the real `/v1` API, with cURL/JS/Python snippets, usage metering, and pricing tiers. |
-| **Trade console** (`/trade`) | The same pipeline as a guided 4-step wizard: compliance → credit → escrow → oracle release. |
-| **Market vaults** (`/vault`) | Isolated per-corridor liquidity with emergency freeze. |
-| **Regulator view** (`/regulator`) | Zero-PII compliance-trail verification for HKMA / SFC. |
-
-## The `/v1` API
-
-| Endpoint | Powered by |
-|---|---|
-| `POST /v1/sanctions/screen` | Deterministic OFAC SDN match (19,023 entries) |
-| `POST /v1/compliance/harmonize` | Claude `claude-opus-4-8` → multi-jurisdiction passport + Travel Rule |
-| `POST /v1/compliance/credit-score` | Claude `claude-haiku-4-5` → trade-finance underwriting |
-| `POST /v1/escrow/create` | Base Sepolia — create + fund escrow from the vault |
-| `POST /v1/escrow/verify` | Claude vision reads the Bill of Lading → on-chain release |
-| `GET  /v1/escrow/:id` | Escrow state (store + chain) |
-| `GET  /v1/vault/status` | Live corridor vault liquidity |
-| `GET  /v1/keys/usage` | Per-key metering |
-
-Auth: `x-api-key` → SHA-256 → SQLite lookup. Tiers: sandbox / starter / growth / enterprise,
-each with its own rate limit and monthly quota.
-
-## Why it wins
-
-| Criterion | How Vectra Flow scores |
-|---|---|
-| **Innovation** | AI oracle auto-releases escrow; isolated vaults bring Morpho-Blue risk isolation to TradeFi. |
-| **Impact & scale** | $900B LatAm–China corridor; SME capital access; the API model scales to any fintech. |
-| **Feasibility** | Runs today on Base Sepolia + Claude structured output. Live demo key, zero-setup sandbox. |
-| **HK alignment** | Every trade clears through the HK CNH vault; compliance follows HKMA / AMLO / FATF. |
-| **Presentation** | A live, clickable API playground + on-chain settlement = a concrete, dramatic demo. |
-
-## Live deployment
+## Live Demo
 
 | Surface | URL |
 |---------|-----|
-| **Frontend** | https://www.vectraflow.xyz |
-| **Backend API** | https://backend-deep-admin-s-projects.vercel.app |
+| **Dashboard** | https://www.vectraflow.xyz |
+| **API** | https://backend-deep-admin-s-projects.vercel.app |
 
-Both are deployed on Vercel and publicly accessible. The backend runs in **sandbox mode** (simulated chain) — all AI endpoints (Claude) and sanctions screening are fully live.
+```bash
+# Try it right now — real OFAC sanctions screening
+curl https://backend-deep-admin-s-projects.vercel.app/v1/sanctions/screen \
+  -H "x-api-key: vf_demo_playground_key_hkfintech2026" \
+  -H "Content-Type: application/json" \
+  -d '{"names":["ACE ELECTRONIC HK CO., LIMITED"]}'
+```
 
-## Run it
+---
 
-### Live mode vs. sandbox
+## What We Built
 
-The backend auto-detects its mode:
+Vectra Flow is **infrastructure, not an app**. Fintechs plug in via our API — they keep the customer relationship, we handle compliance, custody, and clearing invisibly.
 
-- **Live** — when `ORACLE_PRIVATE_KEY` + the three contract addresses are valid, every escrow/vault
-  action is a real Base Sepolia transaction.
-- **Sandbox** — if those are missing or still placeholders, the chain layer is simulated in memory.
-  The whole product still runs end-to-end (compliance, sanctions, playground, dashboards) from a
-  fresh clone with **zero setup** — so a demo can never be killed by a flaky RPC or an unfunded wallet.
+### The `/v1` API (the product)
 
-`GET /health` reports the active `chainMode`.
+| Endpoint | What it does |
+|----------|-------------|
+| `POST /v1/sanctions/screen` | Real OFAC SDN list (19,023 entries) — deterministic matching |
+| `POST /v1/compliance/harmonize` | AI multi-jurisdiction compliance passport (Claude Opus) |
+| `POST /v1/compliance/credit-score` | AI trade-finance underwriting (Claude Haiku) |
+| `POST /v1/escrow/create` | Create + fund on-chain escrow (Base Sepolia) |
+| `POST /v1/escrow/verify` | AI oracle reads Bill of Lading, auto-releases funds |
+| `GET /v1/vault/status` | Live corridor vault liquidity |
+| `GET /v1/keys/usage` | Per-key metering and rate limits |
 
-### Quick start (local)
+Authentication: API key (SHA-256 hashed, tiered rate limits).
+
+### Dashboard (showcase)
+
+The frontend visualizes what the API does — it is not the product itself.
+
+| Page | Purpose |
+|------|---------|
+| `/developers` | API playground — hit real endpoints, copy cURL/JS/Python snippets |
+| `/trade` | Full settlement pipeline: compliance → credit → escrow → oracle release |
+| `/vault` | Corridor vault liquidity + emergency freeze |
+| `/regulator` | Paste tx hash → verify compliance trail, zero PII |
+
+---
+
+## How It Works
+
+```
+Fintech App
+    ↓ API call
+┌─────────────────────────────────────────────────┐
+│  VECTRA FLOW                                    │
+│                                                 │
+│  1. AI Compliance    → Multi-jurisdiction pass  │
+│  2. AI Credit Score  → Instant underwriting     │
+│  3. On-chain Escrow  → USDC locked in vault     │
+│  4. AI Oracle        → Reads B/L, releases $    │
+│                                                 │
+│  Hong Kong CNH Clearing Hub (center node)       │
+└─────────────────────────────────────────────────┘
+    ↓ settled
+Chinese Supplier (T+0, 60 seconds)
+```
+
+---
+
+## Why Hong Kong
+
+HK is not cosmetic — it is architecturally central:
+
+- **CNH Clearing**: HK processes ~HKD 11T daily — the world's largest offshore yuan hub
+- **Regulatory**: Compliance passport follows HKMA AML/CFT + FATF Travel Rule
+- **Regulator View**: Built for HKMA/SFC zero-PII verification
+- **mBridge alignment**: Private-sector complement to the HK-CN-UAE-Thailand CBDC pilot
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Smart Contracts | Solidity 0.8.20 · Base Sepolia · ethers v6 |
+| Backend API | Node.js 20 · TypeScript · Express |
+| AI | Anthropic Claude (Opus + Haiku) · Zod structured output |
+| Frontend | Next.js 14 · Tailwind CSS · Framer Motion |
+| Sanctions | Real US Treasury OFAC SDN (19,023 entries) |
+
+---
+
+## Run Locally
 
 ```bash
 npm install --prefix backend
 npm install --prefix frontend
 
-# backend (.env optional in sandbox mode; required for live on-chain)
-cp .env.example backend/.env   # fill ANTHROPIC_API_KEY at minimum
-cd backend && npm run dev      # http://localhost:3001
+# Backend (sandbox mode — zero config required)
+cd backend && npm run dev     # http://localhost:3001
 
-# frontend
-cd frontend && npm run dev     # http://localhost:3000
+# Frontend
+cd frontend && npm run dev    # http://localhost:3000
 ```
 
-Only `ANTHROPIC_API_KEY` is needed for the AI features; everything chain-related falls back to
-sandbox if unset.
+The backend auto-detects its mode:
+- **Live** — `ORACLE_PRIVATE_KEY` + contract addresses set → real Base Sepolia transactions
+- **Sandbox** — missing env → simulated chain in memory, everything else works end-to-end
 
-## Demo guide (90 seconds)
+Only `ANTHROPIC_API_KEY` is needed for AI features. Everything else falls back gracefully.
 
-1. **Dashboard** → the positioning, live network stats, SWIFT-vs-Vectra comparison.
-2. **Developers** → hit **Sanctions screen** in the playground — it returns a real OFAC hit on
-   *ACE ELECTRONIC HK CO., LIMITED*. Then run **Compliance harmonize** (live Claude) and watch the
-   usage meter tick up. Copy the cURL snippet — this is what a fintech integrates.
-3. **New Trade** → run the pre-filled hero scenario end to end: compliance passport → fund escrow →
-   upload a Bill of Lading → AI oracle (Claude vision) reads the document and releases on-chain.
-   No document handy? Step 4 has one-click **sample B/Ls** — the *valid* one releases, the
-   *mismatched* one is rejected. Copy the tx hash.
-4. **Regulator** → paste the hash → **COMPLIANCE TRAIL INTACT** with zero PII.
-5. **Vaults** → emergency-freeze the corridor; note other corridors are unaffected.
+---
 
-## Tech stack
+## Demo Guide (90 seconds)
 
-| Layer | Technology |
-|---|---|
-| Public API | Node.js 20 · TypeScript · Express · SQLite metering |
-| AI | Anthropic Claude (`claude-opus-4-8`, `claude-haiku-4-5`) · Zod structured output |
-| Chain | Solidity 0.8.20 · Base Sepolia · ethers v6 · thirdweb |
-| Frontend | Next.js 14 · Tailwind · framer-motion · lucide-react |
+1. **Dashboard** → positioning, live stats, SWIFT vs Vectra comparison
+2. **Developers** → hit "Sanctions screen" (real OFAC hit), then "Compliance harmonize" (live Claude). Copy the cURL snippet — this is what a fintech integrates
+3. **New Trade** → run the full pipeline: compliance → credit → fund escrow → upload Bill of Lading → AI oracle reads and releases
+4. **Regulator** → paste tx hash → "COMPLIANCE TRAIL INTACT" with zero PII
+5. **Vaults** → emergency-freeze one corridor; others unaffected
 
-## Out of scope (by design)
+---
 
-Real custody/licensing · production auth · mainnet. *We demo the mechanism, not a licensed processor.*
+## Repo Structure
+
+```
+/
+├── backend/          Express API server (the product)
+│   └── src/
+│       ├── routes/v1/    Public API endpoints
+│       ├── services/     AI, chain, sanctions, API keys
+│       └── data/         OFAC SDN list + jurisdiction KB (32 countries)
+├── frontend/         Next.js dashboard (showcase)
+│   ├── app/          Pages (dashboard, trade, vault, regulator, developers)
+│   └── components/   UI components
+├── contracts/        Solidity smart contracts
+│   └── src/          TradeEscrow.sol, MarketVault.sol, MockUSDC.sol
+├── HONESTY.md        Full transparency: what's real, what's mocked, timeline
+└── README.md         You are here
+```
+
+---
+
+## Transparency
+
+See **[HONESTY.md](./HONESTY.md)** for full disclosure of:
+- Every API endpoint and how it works under the hood
+- What is fully functional vs. simulated
+- What is intentionally out of scope
+- Complete git history with timestamps
+- Security measures implemented
+
+We believe radical honesty builds trust. Everything is documented.
+
+---
+
+## Out of Scope (by design)
+
+Real custody/licensing · production OAuth · mainnet deployment · fiat on/off ramp · CI/CD pipeline.
+
+*We demo the mechanism, not a licensed processor.*
 
 ---
 

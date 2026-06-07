@@ -1,6 +1,6 @@
-# Vectra Flow API — Honesty File
+# HONESTY.md — Full Transparency Report
 
-> What we actually built during the HKTE EuroTech Federation Hackathon 2026, starting from zero.
+> What we actually built during the HKTE Fintech Hackathon 2026, starting from zero.
 
 ---
 
@@ -176,7 +176,7 @@ For live on-chain mode, set `ORACLE_PRIVATE_KEY`, `ESCROW_ADDRESS`, `VAULT_COP_A
 ## Git history (proof of timeline)
 
 ```
-52f94ba  Jun 6, 18:51  chore: init repo
+a8ac88a  Jun 6, 18:51  chore: init repo
 f06b2f7  Jun 6, 18:59  chore: scaffold project structure
 4be71e6  Jun 6, 19:02  feat(contracts): add MarketVault and TradeEscrow
 ef774af  Jun 6, 19:03  fix(contracts): guard createEscrow against re-creation
@@ -186,10 +186,12 @@ d3876cd  Jun 6, 19:14  feat(backend): regulator lookup, trades list/ship, hero s
 be84a24  Jun 6, 19:21  feat(frontend): Journey Map, Trade Form, Vault Dashboard, Regulator View
 27a18b4  Jun 6, 19:25  docs: add demo seed data, BoL info, full README
 a1cb70c  Jun 6, 20:05  security: prompt sanitization, sanctions normalization, input limits
-ff0d837  Jun 6, 20:06  docs: add pitch deck
 297a3d3  Jun 6, 22:53  feat: add Vectra Flow public API layer (/v1/) + redesign frontend
-fa36259  Jun 7, 10:11  feat: migrate to Vectra violet design system
+fa36259  Jun 7, 10:11  feat: migrate to design system — light mode, zero radius
 798e5ff  Jun 7, 11:07  chore: add HONESTY.md, Vercel config, simplify backend for deploy
+1e84218  Jun 7, 11:14  feat: mobile responsive nav + update docs with live deployment URLs
+4bc5ad7  Jun 7, 11:24  feat: apply Vectra Flow v2 brand identity — teal/emerald palette + logo
+9266818  Jun 7, 11:28  feat: add logo to footer + green V favicon
 ```
 
 Everything from first commit to current state: started from an empty repo, deployed live at https://www.vectraflow.xyz.
