@@ -166,22 +166,22 @@ export default function Home() {
         <SectionHeading kicker="Why it matters" title="A different rail entirely.">
           The $900B LatAm–China corridor still clears like it&apos;s 1975. We rebuilt the mechanism.
         </SectionHeading>
-        <div className="bg-surface border border-border overflow-hidden mt-8 shadow-xs">
-          <div className="grid grid-cols-[1.2fr_1fr_1fr] text-sm">
-            <div className="px-5 py-4 text-[10px] font-mono font-medium uppercase tracking-widest text-fg-tertiary">Dimension</div>
-            <div className="px-5 py-4 text-[10px] font-mono font-medium uppercase tracking-widest text-fg-tertiary border-l border-border">
+        <div className="bg-surface border border-border overflow-x-auto mt-8 shadow-xs">
+          <div className="grid grid-cols-[1.2fr_1fr_1fr] text-sm min-w-[540px]">
+            <div className="px-4 sm:px-5 py-3 sm:py-4 text-[10px] font-mono font-medium uppercase tracking-widest text-fg-tertiary">Dimension</div>
+            <div className="px-4 sm:px-5 py-3 sm:py-4 text-[10px] font-mono font-medium uppercase tracking-widest text-fg-tertiary border-l border-border">
               Traditional SWIFT
             </div>
-            <div className="px-5 py-4 text-[10px] font-mono font-medium uppercase tracking-widest text-brand-700 border-l border-border bg-brand-50">
+            <div className="px-4 sm:px-5 py-3 sm:py-4 text-[10px] font-mono font-medium uppercase tracking-widest text-brand-700 border-l border-border bg-brand-50">
               Vectra Flow
             </div>
             {COMPARISON.map((row) => (
               <div key={row.label} className="contents">
-                <div className="px-5 py-4 text-fg font-medium border-t border-border">{row.label}</div>
-                <div className="px-5 py-4 text-fg-secondary border-t border-l border-border flex items-center gap-2">
+                <div className="px-4 sm:px-5 py-3 sm:py-4 text-fg font-medium border-t border-border text-xs sm:text-sm">{row.label}</div>
+                <div className="px-4 sm:px-5 py-3 sm:py-4 text-fg-secondary border-t border-l border-border flex items-center gap-2 text-xs sm:text-sm">
                   <X size={14} className="text-error-500 shrink-0" /> {row.swift}
                 </div>
-                <div className="px-5 py-4 text-fg border-t border-l border-border bg-brand-50 flex items-center gap-2">
+                <div className="px-4 sm:px-5 py-3 sm:py-4 text-fg border-t border-l border-border bg-brand-50 flex items-center gap-2 text-xs sm:text-sm">
                   <Check size={14} className="text-success-600 shrink-0" /> {row.vectra}
                 </div>
               </div>

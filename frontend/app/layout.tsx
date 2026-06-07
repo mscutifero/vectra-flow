@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans antialiased">
         <ThirdwebProvider>
           <NavBar />
-          <main className="px-6 py-10 max-w-content mx-auto min-h-[70vh]">{children}</main>
+          <main className="px-4 sm:px-6 py-8 sm:py-10 max-w-content mx-auto min-h-[70vh]">{children}</main>
           <Footer />
         </ThirdwebProvider>
       </body>

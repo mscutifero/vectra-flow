@@ -27,10 +27,11 @@ Everything was built in ~16 hours between the evening of June 6 and the morning 
 **This is the real product.** The frontend is a showcase dashboard — a way to visualize what the API does. But what a fintech actually integrates is this:
 
 ```bash
-curl api.vectraflow.dev/v1/escrow/create \
+curl https://backend-deep-admin-s-projects.vercel.app/v1/escrow/create \
   -H "x-api-key: vf_live_…" \
   -d '{ "importer":"Maria Restrepo", "exporter":"Shenzhen Brightway",
-        "amount":4500, "corridor":["CO","HK","CN"] }'
+        "amount":4500, "corridor":["CO","HK","CN"],
+        "goodsCategory":"Consumer Electronics" }'
 # → { "escrowState": "FUNDED", "settledIn": "41s" }
 ```
 
@@ -110,7 +111,7 @@ We use US Treasury- Sanctions List to be compliant at all time.
 | **Wallet addresses** | In live mode, both importer and exporter addresses default to the oracle wallet (so we can demo the full flow with one funded key). In production, these would be separate parties. | Single-wallet demo constraint. |
 | **Multi-corridor vaults** | The sandbox simulates multiple corridors; live mode has one deployed vault (COP/CNH). | One vault is enough to prove isolation architecture. |
 | **Pricing page "Subscribe" buttons** | The tier cards on `/developers` are inert — no Stripe integration. | Out of scope. |
-| **`api.vectraflow.dev` domain** | Referenced in marketing copy; the playground uses `localhost:3001` (or whatever the backend runs on). | Cosmetic — would need DNS + deploy. |
+| **Custom API domain** | The API runs at `backend-deep-admin-s-projects.vercel.app`. A vanity domain (`api.vectraflow.xyz`) could be added but is not configured yet. | Low priority — the backend works and is publicly accessible. |
 | **Fiat off-ramp / on-ramp** | No actual COP→USD→CNH FX conversion happens. The flow uses MockUSDC as a proxy for stablecoin settlement. | Requires licensed banking partners. |
 | **CBDC / mBridge integration** | Mentioned in roadmap, not built. | Out of scope (government infrastructure). |
 | **Decentralized oracle** | The "oracle" is our backend wallet. Production would use Chainlink CCIP or similar. We're honest about this. | Centralization is acceptable at demo stage; the mechanism is real. |
@@ -143,19 +144,29 @@ We use US Treasury- Sanctions List to be compliant at all time.
 
 ## How to verify
 
+### Live deployment (publicly accessible now)
+
+| Surface | URL |
+|---------|-----|
+| Frontend | https://www.vectraflow.xyz |
+| Backend API | https://backend-deep-admin-s-projects.vercel.app |
+
 ```bash
-# Clone and run — zero setup needed (sandbox mode)
+# Hit the live API right now
+curl https://backend-deep-admin-s-projects.vercel.app/v1/sanctions/screen \
+  -H "x-api-key: vf_demo_playground_key_hkfintech2026" \
+  -H "Content-Type: application/json" \
+  -d '{"names":["ACE ELECTRONIC HK CO., LIMITED"]}'
+# → {"success":true,"data":{"clear":false,"entities":[{"name":"ACE ELECTRONIC HK CO., LIMITED","sanctioned":true,...}]}}
+```
+
+### Run locally (zero setup, sandbox mode)
+
+```bash
 npm install --prefix backend
 npm install --prefix frontend
 cd backend && npm run dev     # http://localhost:3001
 cd frontend && npm run dev    # http://localhost:3000
-
-# Hit the real API
-curl http://localhost:3001/v1/sanctions/screen \
-  -H "x-api-key: vf_demo_playground_key_hkfintech2026" \
-  -H "Content-Type: application/json" \
-  -d '{"entities":["ACE ELECTRONIC HK CO., LIMITED"]}'
-# → {"clear":false, "entities":[{"name":"ACE ELECTRONIC HK CO., LIMITED","sanctioned":true,...}]}
 ```
 
 For live on-chain mode, set `ORACLE_PRIVATE_KEY`, `ESCROW_ADDRESS`, `VAULT_COP_ADDRESS`, `MOCK_USDC_ADDRESS`, and `ANTHROPIC_API_KEY` in `backend/.env`.
@@ -178,6 +189,7 @@ a1cb70c  Jun 6, 20:05  security: prompt sanitization, sanctions normalization, i
 ff0d837  Jun 6, 20:06  docs: add pitch deck
 297a3d3  Jun 6, 22:53  feat: add Vectra Flow public API layer (/v1/) + redesign frontend
 fa36259  Jun 7, 10:11  feat: migrate to Vectra violet design system
+798e5ff  Jun 7, 11:07  chore: add HONESTY.md, Vercel config, simplify backend for deploy
 ```
 
-Everything from first commit to current state: **~16 hours of work, started from an empty repo.**
+Everything from first commit to current state: started from an empty repo, deployed live at https://www.vectraflow.xyz.

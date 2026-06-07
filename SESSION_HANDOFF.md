@@ -89,4 +89,4 @@ contains the sanctioned HK entity for the "blocked" path.
 
 - Stripe billing on the pricing tiers (buttons are inert).
 - Multi-corridor vaults in live mode (sandbox already supports the model; live has one COP/CNH vault).
-- `api.vectraflow.dev` is a cosmetic hostname in marketing copy; the playground uses the real base URL.
+- Live deployment: frontend at https://www.vectraflow.xyz, backend at https://backend-deep-admin-s-projects.vercel.app.

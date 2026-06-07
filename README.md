@@ -8,10 +8,11 @@ suppliers. One REST API gives them AI compliance, on-chain escrow, and isolated 
 with every dollar clearing through Hong Kong. The fintech keeps the customer; we move the money.
 
 ```bash
-curl api.vectraflow.dev/v1/escrow/create \
+curl https://backend-deep-admin-s-projects.vercel.app/v1/escrow/create \
   -H "x-api-key: vf_live_…" \
   -d '{ "importer":"Maria Restrepo", "exporter":"Shenzhen Brightway",
-        "amount":4500, "corridor":["CO","HK","CN"] }'
+        "amount":4500, "corridor":["CO","HK","CN"],
+        "goodsCategory":"Consumer Electronics" }'
 # → { "escrowState": "FUNDED", "settledIn": "41s" }
 ```
 
@@ -51,6 +52,15 @@ each with its own rate limit and monthly quota.
 | **HK alignment** | Every trade clears through the HK CNH vault; compliance follows HKMA / AMLO / FATF. |
 | **Presentation** | A live, clickable API playground + on-chain settlement = a concrete, dramatic demo. |
 
+## Live deployment
+
+| Surface | URL |
+|---------|-----|
+| **Frontend** | https://www.vectraflow.xyz |
+| **Backend API** | https://backend-deep-admin-s-projects.vercel.app |
+
+Both are deployed on Vercel and publicly accessible. The backend runs in **sandbox mode** (simulated chain) — all AI endpoints (Claude) and sanctions screening are fully live.
+
 ## Run it
 
 ### Live mode vs. sandbox
@@ -65,7 +75,7 @@ The backend auto-detects its mode:
 
 `GET /health` reports the active `chainMode`.
 
-### Quick start
+### Quick start (local)
 
 ```bash
 npm install --prefix backend
