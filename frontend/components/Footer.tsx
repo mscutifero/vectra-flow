@@ -6,11 +6,7 @@ export default function Footer() {
       <div className="max-w-content mx-auto px-6 py-10 grid gap-8 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <span className="w-6 h-6 bg-brand-500 grid place-items-center">
-              <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5">
-                <path d="M4 5l8 14 8-14" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </span>
+            <img src="/logo.png" alt="Vectra Flow" className="h-6 w-auto" />
             <span className="font-bold text-fg tracking-tight">Vectra Flow</span>
           </div>
           <p className="text-fg-secondary text-sm max-w-xs leading-relaxed">
