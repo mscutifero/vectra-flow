@@ -20,8 +20,8 @@ ensureDemoKey();
 
 const app = express();
 app.use(cors({
-  origin: process.env.FRONTEND_URL || /^http:\/\/localhost:\d+$/,
-  methods: ['GET', 'POST'],
+  origin: process.env.FRONTEND_URL || true,
+  methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'x-api-key', 'x-admin-secret'],
 }));
 app.use(express.json({ limit: '10mb' }));
