@@ -1,32 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { Landmark, ShieldCheck, Search, EyeOff } from 'lucide-react';
 import { api } from '@/lib/api';
-
 
 const FLAGS: Record<string, string> = {
   CO: '🇨🇴', HK: '🇭🇰', CN: '🇨🇳', BR: '🇧🇷', MX: '🇲🇽', US: '🇺🇸',
+  AR: '🇦🇷', PE: '🇵🇪', CL: '🇨🇱', VN: '🇻🇳', SG: '🇸🇬', IN: '🇮🇳',
 };
 
-interface ObligationEntry {
-  jurisdiction: string;
-  requirement: string;
-  status?: string;
-}
-
-interface TrailResult {
-  intact: boolean;
-  decision?: string;
-  corridor?: string[];
-  policyCount?: number;
-  obligations?: ObligationEntry[];
-  reason?: string;
-}
+interface ObligationEntry { jurisdiction: string; requirement: string; status?: string; }
+interface TrailResult { intact: boolean; decision?: string; corridor?: string[]; policyCount?: number; obligations?: ObligationEntry[]; reason?: string; }
 
 function Spinner() {
-  return (
-    <div className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-  );
+  return <div className="inline-block w-4 h-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin mr-2" />;
 }
 
 export default function RegulatorView() {
@@ -37,87 +24,72 @@ export default function RegulatorView() {
 
   async function handleVerify() {
     if (!txHash.trim()) return;
-    setLoading(true);
-    setError(null);
-    setResult(null);
+    setLoading(true); setError(null); setResult(null);
     try {
       const data = await api.regulatorLookup(txHash.trim());
       setResult(data);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Lookup failed');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter') handleVerify();
+    } finally { setLoading(false); }
   }
 
   return (
     <div className="max-w-2xl space-y-6">
-      {/* Privacy notice */}
-      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-        <p className="text-sm text-gray-400">
-          <span className="text-blue-400 font-semibold">Zero PII policy:</span>{' '}
-          This view exposes compliance decisions and obligation trails only.
-          No importer/exporter names, amounts, or addresses are returned.
-        </p>
-      </div>
-
-      {/* HKMA badge */}
-      <div className="flex items-center gap-3">
-        <div className="text-2xl">🏦</div>
+      {/* Authority header */}
+      <div className="bg-surface border border-border p-5 flex items-center gap-4 shadow-xs">
+        <div className="w-11 h-11 grid place-items-center bg-brand-50 border border-brand-200">
+          <Landmark size={20} className="text-brand-600" />
+        </div>
         <div>
-          <p className="text-white font-semibold">HKMA Compliance Trail Verification</p>
-          <p className="text-gray-500 text-xs">Hong Kong Monetary Authority · SFC · Corridor Protocol</p>
+          <p className="text-fg font-bold tracking-tight">HKMA Compliance Trail Verification</p>
+          <p className="text-fg-tertiary text-xs">Hong Kong Monetary Authority · SFC · Vectra Flow Protocol</p>
         </div>
       </div>
 
+      {/* Privacy notice */}
+      <div className="bg-brand-50 border border-brand-200 p-4 flex items-start gap-3">
+        <EyeOff size={16} className="text-brand-600 mt-0.5 shrink-0" />
+        <p className="text-sm text-fg-secondary">
+          <span className="text-brand-700 font-semibold">Zero-PII policy.</span> This view exposes
+          compliance decisions and obligation trails only — never importer/exporter names, amounts, or addresses.
+        </p>
+      </div>
+
       {/* Input */}
-      <div className="space-y-2">
-        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Transaction Hash
-        </label>
+      <div className="bg-surface border border-border p-5 space-y-3 shadow-xs">
+        <label className="block text-sm font-semibold text-fg-secondary">Transaction hash</label>
         <div className="flex gap-2">
           <input
-            type="text"
-            value={txHash}
-            onChange={(e) => setTxHash(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="0x..."
-            className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white text-sm font-mono focus:outline-none focus:border-blue-500"
+            type="text" value={txHash} onChange={(e) => setTxHash(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleVerify()} placeholder="0x…"
+            className="flex-1 h-[42px] bg-surface border border-border-strong px-3 text-fg text-sm font-mono focus:outline-none focus:border-brand-500 focus:shadow-focus transition-all"
           />
           <button
-            onClick={handleVerify}
-            disabled={loading || !txHash.trim()}
-            className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors flex items-center whitespace-nowrap"
+            onClick={handleVerify} disabled={loading || !txHash.trim()}
+            className="bg-brand-500 hover:bg-brand-600 disabled:opacity-45 text-white px-5 py-2.5 text-sm font-semibold flex items-center whitespace-nowrap transition-colors"
           >
-            {loading && <Spinner />}
-            {loading ? 'Verifying…' : 'Verify Trail'}
+            {loading ? <Spinner /> : <Search size={15} className="mr-1.5" />}
+            {loading ? 'Verifying…' : 'Verify trail'}
           </button>
         </div>
         <button
           onClick={async () => {
             try {
-              const res = await api.listTrades?.() ?? await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') + '/api/trades').then(r => r.json());
+              const res = await api.listTrades();
               const trades = res.trades ?? [];
               const last = trades[trades.length - 1];
               if (last?.txHashes?.fundTx) setTxHash(last.txHashes.fundTx);
               else if (last?.tradeId) setTxHash(last.tradeId);
             } catch {}
           }}
-          className="text-xs text-blue-500 hover:text-blue-400 transition-colors"
+          className="text-xs text-brand-600 hover:text-brand-700 transition-colors font-medium"
         >
-          Load latest trade hash
+          Load latest trade hash →
         </button>
       </div>
 
-      {/* Error */}
       {error && (
-        <div className="bg-red-950 border border-red-700 text-red-300 text-sm px-4 py-3 rounded-lg">
-          ✗ {error}
-        </div>
+        <div className="bg-error-50 border border-error-500 text-error-600 text-sm px-4 py-3">{error}</div>
       )}
 
       {/* Result */}
@@ -125,38 +97,33 @@ export default function RegulatorView() {
         <div className="space-y-4">
           {result.intact ? (
             <>
-              {/* Success banner */}
-              <div className="bg-green-950 border-2 border-green-600 rounded-xl p-5 text-center">
-                <p className="text-green-300 text-2xl font-bold">✓ COMPLIANCE TRAIL INTACT</p>
-                <p className="text-green-600 text-xs mt-2 font-mono">
-                  Verified by Hong Kong CNH Clearing Layer
-                </p>
+              <div className="bg-success-50 border border-success-500 p-6 text-center">
+                <ShieldCheck size={32} className="mx-auto text-success-600 mb-2" />
+                <p className="text-success-600 text-xl font-bold tracking-tight">COMPLIANCE TRAIL INTACT</p>
+                <p className="text-success-600 text-xs mt-1.5 font-mono opacity-70">Verified by the Hong Kong CNH clearing layer</p>
               </div>
 
-              {/* Trail details */}
-              <div className="bg-gray-900 border border-gray-800 rounded-xl p-5 space-y-4">
+              <div className="bg-surface border border-border p-5 space-y-5 shadow-xs">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-500">Decision: </span>
-                    <span className="text-white font-semibold">{result.decision ?? 'CLEAR'}</span>
+                    <span className="text-fg-tertiary">Decision: </span>
+                    <span className="text-fg font-semibold">{result.decision ?? 'CLEAR'}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500">Policy Count: </span>
-                    <span className="text-white font-semibold">{result.policyCount ?? '—'}</span>
+                    <span className="text-fg-tertiary">Policy count: </span>
+                    <span className="text-fg font-semibold font-mono">{result.policyCount ?? '—'}</span>
                   </div>
                 </div>
 
                 {result.corridor && result.corridor.length > 0 && (
                   <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Corridor</p>
+                    <p className="text-xs font-mono uppercase tracking-widest text-fg-tertiary mb-2 font-medium">Corridor</p>
                     <div className="flex items-center gap-2">
                       {result.corridor.map((code, i) => (
                         <div key={code} className="flex items-center gap-2">
                           <span className="text-base">{FLAGS[code] ?? '🌐'}</span>
-                          <span className="text-sm text-gray-300 font-mono">{code}</span>
-                          {i < (result.corridor?.length ?? 0) - 1 && (
-                            <span className="text-gray-600">→</span>
-                          )}
+                          <span className="text-sm text-fg font-mono">{code}</span>
+                          {i < (result.corridor?.length ?? 0) - 1 && <span className="text-brand-500">→</span>}
                         </div>
                       ))}
                     </div>
@@ -165,30 +132,21 @@ export default function RegulatorView() {
 
                 {result.obligations && result.obligations.length > 0 && (
                   <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
-                      Obligations (no PII)
-                    </p>
+                    <p className="text-xs font-mono uppercase tracking-widest text-fg-tertiary mb-2 font-medium">Obligations (no PII)</p>
                     <div className="space-y-2">
                       {result.obligations.map((ob, i) => (
-                        <div
-                          key={i}
-                          className="flex items-start gap-3 bg-gray-800 rounded-lg px-3 py-2 text-sm"
-                        >
+                        <div key={i} className="flex items-start gap-3 bg-subtle border border-border px-3 py-2.5 text-sm">
                           <span className="text-base">{FLAGS[ob.jurisdiction] ?? '🌐'}</span>
-                          <div>
-                            <span className="text-gray-400 font-mono text-xs">{ob.jurisdiction}</span>
-                            <p className="text-gray-300 text-xs mt-0.5">{ob.requirement}</p>
+                          <div className="flex-1">
+                            <span className="text-fg-tertiary font-mono text-xs">{ob.jurisdiction}</span>
+                            <p className="text-fg-secondary text-xs mt-0.5">{ob.requirement}</p>
                           </div>
                           {ob.status && (
-                            <span
-                              className={`ml-auto text-xs font-semibold ${
-                                ob.status === 'passed' || ob.status === 'compliant'
-                                  ? 'text-green-400'
-                                  : ob.status === 'blocked'
-                                  ? 'text-red-400'
-                                  : 'text-amber-400'
-                              }`}
-                            >
+                            <span className={`text-xs font-semibold ${
+                              ob.status === 'passed' || ob.status === 'compliant' || ob.status === 'auto-filed'
+                                ? 'text-success-600'
+                                : ob.status === 'blocked' ? 'text-error-500' : 'text-warning-600'
+                            }`}>
                               {ob.status}
                             </span>
                           )}
@@ -200,11 +158,9 @@ export default function RegulatorView() {
               </div>
             </>
           ) : (
-            <div className="bg-red-950 border-2 border-red-600 rounded-xl p-5 text-center space-y-2">
-              <p className="text-red-300 text-2xl font-bold">✗ TRAIL VERIFICATION FAILED</p>
-              {result.reason && (
-                <p className="text-red-500 text-sm">{result.reason}</p>
-              )}
+            <div className="bg-error-50 border border-error-500 p-6 text-center space-y-2">
+              <p className="text-error-600 text-xl font-bold tracking-tight">✗ TRAIL VERIFICATION FAILED</p>
+              {result.reason && <p className="text-error-500 text-sm">{result.reason}</p>}
             </div>
           )}
         </div>

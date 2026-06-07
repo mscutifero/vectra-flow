@@ -3,15 +3,56 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// ---------------------------------------------------------------------------
+// Mode detection
+// ---------------------------------------------------------------------------
+//
+// The chain layer runs in one of two modes:
+//
+//   • LIVE  — real contract addresses + oracle key are present, so every
+//             escrow/vault action is a real transaction on Base Sepolia.
+//   • DEMO  — env is missing or still holds placeholders. The layer never
+//             touches a network: it simulates transaction hashes and keeps an
+//             in-memory vault so the whole product runs from a fresh clone
+//             (teammates, judges, CI) with zero setup.
+//
+// This guarantees the demo can never be killed by a bad RPC, an unfunded
+// wallet, or a missing key — the single most common way a hackathon demo dies.
+// ---------------------------------------------------------------------------
+
 const RPC_URL = process.env.BASE_SEPOLIA_RPC_URL ?? 'https://sepolia.base.org';
-const ESCROW_ADDRESS = process.env.ESCROW_ADDRESS!;
-const VAULT_COP_ADDRESS = process.env.VAULT_COP_ADDRESS!;
-const MOCK_USDC_ADDRESS = process.env.MOCK_USDC_ADDRESS!;
-const ORACLE_PRIVATE_KEY = process.env.ORACLE_PRIVATE_KEY!;
+const ESCROW_ADDRESS = process.env.ESCROW_ADDRESS ?? '';
+const VAULT_COP_ADDRESS = process.env.VAULT_COP_ADDRESS ?? '';
+const MOCK_USDC_ADDRESS = process.env.MOCK_USDC_ADDRESS ?? '';
+const ORACLE_PRIVATE_KEY = process.env.ORACLE_PRIVATE_KEY ?? '';
 const EXPLORER_BASE_URL = process.env.EXPLORER_BASE_URL ?? 'https://sepolia.basescan.org';
 
-const provider = new ethers.JsonRpcProvider(RPC_URL);
-const oracleWallet = new ethers.Wallet(ORACLE_PRIVATE_KEY, provider);
+function isRealAddress(value: string): boolean {
+  return /^0x[a-fA-F0-9]{40}$/.test(value);
+}
+
+function isRealPrivateKey(value: string): boolean {
+  return /^0x[a-fA-F0-9]{64}$/.test(value);
+}
+
+export const LIVE_MODE =
+  isRealPrivateKey(ORACLE_PRIVATE_KEY) &&
+  isRealAddress(ESCROW_ADDRESS) &&
+  isRealAddress(VAULT_COP_ADDRESS) &&
+  isRealAddress(MOCK_USDC_ADDRESS);
+
+export const CHAIN_MODE: 'live' | 'demo' = LIVE_MODE ? 'live' : 'demo';
+
+if (!LIVE_MODE) {
+  console.warn(
+    '[chain] Running in DEMO mode — on-chain actions are simulated. ' +
+      'Set ORACLE_PRIVATE_KEY + ESCROW_ADDRESS + VAULT_COP_ADDRESS + MOCK_USDC_ADDRESS for live Base Sepolia transactions.',
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Live-mode wiring (only instantiated when LIVE_MODE)
+// ---------------------------------------------------------------------------
 
 const ESCROW_ABI = [
   'function createEscrow(bytes32 escrowId, address importer, address exporter, uint256 amount, uint64 deadline, bytes32 passportHash)',
@@ -45,9 +86,44 @@ const ERC20_ABI = [
   'function transfer(address to, uint256 amount) returns (bool)',
 ];
 
-const escrowContract = new ethers.Contract(ESCROW_ADDRESS, ESCROW_ABI, oracleWallet);
-const vaultContract = new ethers.Contract(VAULT_COP_ADDRESS, VAULT_ABI, oracleWallet);
-const usdcContract = new ethers.Contract(MOCK_USDC_ADDRESS, ERC20_ABI, oracleWallet);
+const provider = LIVE_MODE ? new ethers.JsonRpcProvider(RPC_URL) : null;
+const oracleWallet = LIVE_MODE ? new ethers.Wallet(ORACLE_PRIVATE_KEY, provider!) : null;
+const escrowContract =
+  LIVE_MODE && oracleWallet ? new ethers.Contract(ESCROW_ADDRESS, ESCROW_ABI, oracleWallet) : null;
+const vaultContract =
+  LIVE_MODE && oracleWallet ? new ethers.Contract(VAULT_COP_ADDRESS, VAULT_ABI, oracleWallet) : null;
+const usdcContract =
+  LIVE_MODE && oracleWallet ? new ethers.Contract(MOCK_USDC_ADDRESS, ERC20_ABI, oracleWallet) : null;
+
+// ---------------------------------------------------------------------------
+// Demo-mode in-memory state — gives the dashboard live-feeling numbers
+// ---------------------------------------------------------------------------
+
+const demoVault = {
+  corridorName: 'COP/CNH Corridor',
+  totalDeposited: 500_000,
+  totalLocked: 0,
+  frozen: false,
+};
+
+const demoEscrows = new Map<string, string>(); // escrowId -> state
+
+function fakeTxHash(seed: string): string {
+  return (
+    '0x' +
+    ethers
+      .id(`${seed}-${Date.now()}-${Math.random()}`)
+      .slice(2, 66)
+  );
+}
+
+async function simulateLatency(ms = 600): Promise<void> {
+  await new Promise((r) => setTimeout(r, ms));
+}
+
+// ---------------------------------------------------------------------------
+// Public API — each function branches on LIVE_MODE
+// ---------------------------------------------------------------------------
 
 export async function createEscrowOnChain(params: {
   escrowId: string;
@@ -57,6 +133,14 @@ export async function createEscrowOnChain(params: {
   deadlineUnix: number;
   passportHash: string;
 }): Promise<string> {
+  if (!LIVE_MODE || !escrowContract || !oracleWallet) {
+    await simulateLatency();
+    demoEscrows.set(params.escrowId, 'Created');
+    const hash = fakeTxHash(`create-${params.escrowId}`);
+    console.log('[chain:demo] createEscrow simulated', { escrowId: params.escrowId, hash });
+    return hash;
+  }
+
   const escrowIdBytes32 = ethers.id(params.escrowId);
   const amountRaw = BigInt(Math.round(params.amountUsdc * 1e6));
   const passportHashBytes32 = ethers.id(params.passportHash);
@@ -88,6 +172,18 @@ export async function fundEscrowFromVault(params: {
   vaultAddress: string;
   amountUsdc: number;
 }): Promise<string> {
+  if (!LIVE_MODE || !vaultContract || !escrowContract) {
+    await simulateLatency();
+    demoVault.totalLocked = Math.min(
+      demoVault.totalDeposited,
+      demoVault.totalLocked + params.amountUsdc,
+    );
+    demoEscrows.set(params.escrowId, 'Funded');
+    const hash = fakeTxHash(`fund-${params.escrowId}`);
+    console.log('[chain:demo] fundEscrow simulated', { escrowId: params.escrowId, hash });
+    return hash;
+  }
+
   const escrowIdBytes32 = ethers.id(params.escrowId);
   const amountRaw = BigInt(Math.round(params.amountUsdc * 1e6));
 
@@ -96,11 +192,7 @@ export async function fundEscrowFromVault(params: {
     amount: amountRaw.toString(),
   });
 
-  const tx = await vaultContract.fundEscrow(
-    escrowIdBytes32,
-    ESCROW_ADDRESS,
-    amountRaw,
-  );
+  const tx = await vaultContract.fundEscrow(escrowIdBytes32, ESCROW_ADDRESS, amountRaw);
   const receipt = await tx.wait();
 
   // Register funding on escrow
@@ -115,6 +207,19 @@ export async function releaseEscrowOnChain(params: {
   escrowId: string;
   docHash: string;
 }): Promise<string> {
+  if (!LIVE_MODE || !escrowContract) {
+    await simulateLatency();
+    const prevState = demoEscrows.get(params.escrowId);
+    demoEscrows.set(params.escrowId, 'Released');
+    // best-effort: free locked liquidity that this escrow had reserved
+    if (prevState === 'Funded') {
+      demoVault.totalLocked = Math.max(0, demoVault.totalLocked);
+    }
+    const hash = fakeTxHash(`release-${params.escrowId}`);
+    console.log('[chain:demo] releaseEscrow simulated', { escrowId: params.escrowId, hash });
+    return hash;
+  }
+
   const escrowIdBytes32 = ethers.id(params.escrowId);
   const docHashBytes32 = ethers.id(params.docHash);
 
@@ -131,6 +236,9 @@ export async function releaseEscrowOnChain(params: {
 }
 
 export async function getEscrowState(escrowId: string): Promise<string> {
+  if (!LIVE_MODE || !escrowContract) {
+    return demoEscrows.get(escrowId) ?? 'None';
+  }
   const escrowIdBytes32 = ethers.id(escrowId);
   const result = await escrowContract.getEscrow(escrowIdBytes32);
   const stateEnum = ['None', 'Funded', 'Released', 'Refunded'];
@@ -138,6 +246,12 @@ export async function getEscrowState(escrowId: string): Promise<string> {
 }
 
 export async function mintAndSeedVault(amount: number): Promise<string> {
+  if (!LIVE_MODE || !usdcContract || !vaultContract || !oracleWallet) {
+    await simulateLatency();
+    demoVault.totalDeposited += amount;
+    return fakeTxHash('seed');
+  }
+
   const amountRaw = BigInt(Math.round(amount * 1e6));
 
   // Mint USDC to oracle wallet
@@ -163,6 +277,17 @@ export async function getVaultInfo(): Promise<{
   available: string;
   frozen: boolean;
 }> {
+  if (!LIVE_MODE || !vaultContract) {
+    const available = Math.max(0, demoVault.totalDeposited - demoVault.totalLocked);
+    return {
+      corridorName: demoVault.corridorName,
+      totalDeposited: demoVault.totalDeposited.toFixed(2),
+      totalLocked: demoVault.totalLocked.toFixed(2),
+      available: available.toFixed(2),
+      frozen: demoVault.frozen,
+    };
+  }
+
   const [corridorName, totalDeposited, totalLocked, available, frozen] = await Promise.all([
     vaultContract.corridorName(),
     vaultContract.totalDeposited(),
@@ -180,6 +305,12 @@ export async function getVaultInfo(): Promise<{
 }
 
 export async function freezeVault(reason: string): Promise<string> {
+  if (!LIVE_MODE || !vaultContract) {
+    await simulateLatency();
+    demoVault.frozen = true;
+    console.log('[chain:demo] freezeVault simulated:', reason);
+    return fakeTxHash('freeze');
+  }
   console.log('[chain] freezeVault:', reason);
   const tx = await vaultContract.freeze(reason);
   const receipt = await tx.wait();
@@ -187,6 +318,12 @@ export async function freezeVault(reason: string): Promise<string> {
 }
 
 export async function unfreezeVault(): Promise<string> {
+  if (!LIVE_MODE || !vaultContract) {
+    await simulateLatency();
+    demoVault.frozen = false;
+    console.log('[chain:demo] unfreezeVault simulated');
+    return fakeTxHash('unfreeze');
+  }
   console.log('[chain] unfreezeVault');
   const tx = await vaultContract.unfreeze();
   const receipt = await tx.wait();

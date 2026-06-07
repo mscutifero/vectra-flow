@@ -1,151 +1,92 @@
-# Session Handoff — Vectra Flow API
+# Session Handoff — Vectra Flow (Design + Functionality Refactor)
 
-## What Was Done This Session
+Goal of this session: substantial design **and** functionality uplift to win the HK fintech
+hackathon, doubling down on the positioning **"the layer fintechs plug into for cross-border
+payments with blockchain support."**
 
-### 1. Design System Overhaul (Frontend)
-- Applied Byzantine.fi-inspired design with palette `#0b192C` / `#00ffff` / `#2ecc71`
-- Updated ALL frontend files: layout, page, trade, vault, regulator pages
-- Glassmorphic cards, pill buttons, cyan/green glow effects, vertical gradient bg
-- Renamed product from "Corridor"/"Currier" → **Vectra Flow API**
-
-**Files changed:**
-- `frontend/tailwind.config.ts` — custom colors, shadows, animations
-- `frontend/app/globals.css` — gradient bg, glass utilities, glow utilities
-- `frontend/app/layout.tsx` — new nav with glassmorphism, pill nav links
-- `frontend/app/page.tsx` — redesigned homepage with new branding
-- `frontend/app/trade/page.tsx`, `vault/page.tsx`, `regulator/page.tsx` — updated styling
-- `frontend/components/TradeForm.tsx` — multi-step wizard (4 steps), red border validation
-- `frontend/components/JourneyMap.tsx` — new design system applied
-- `frontend/components/VaultDashboard.tsx` — new design system applied
-
-**Status:** ✅ Frontend builds clean (`next build` passes, `tsc --noEmit` clean)
+Nothing was pushed. Review the diff and decide. Builds are green (frontend `next build`, both
+`tsc --noEmit`), and every new endpoint was smoke-tested live.
 
 ---
 
-### 2. Multi-Step Trade Wizard (Frontend)
-TradeForm.tsx rewritten as 4-step wizard:
-- Step 1: Trade Details (inputs + dropdowns + Google Forms red-border validation)
-- Step 2: AI Compliance (JourneyMap + credit assessment display)
-- Step 3: Fund Escrow (confirmation + on-chain lock)
-- Step 4: Verify & Release (upload doc + oracle)
+## The one big idea
 
-**Status:** ✅ TypeScript clean, builds clean. Not tested in browser yet.
+The actual business — the `/v1` API — was previously **invisible in the UI**. Judges heard
+"infrastructure layer" but saw a single-tenant dashboard. The headline change this session makes the
+API the hero of the product.
 
 ---
 
-### 3. Public API Layer (`/v1/`) — THE BUSINESS MODEL
+## What changed
 
-**New files created:**
-- `backend/src/middleware/apiAuth.ts` — x-api-key validation, rate limit, quota, usage logging
-- `backend/src/services/apikeys.ts` — SQLite tables, key hashing, CRUD, metering
-- `backend/src/routes/v1/index.ts` — mounts all v1 routes under auth middleware
-- `backend/src/routes/v1/compliance.ts` — harmonize + credit-score
-- `backend/src/routes/v1/sanctions.ts` — OFAC batch screening
-- `backend/src/routes/v1/escrow.ts` — create+fund, verify+release, get state
-- `backend/src/routes/v1/vault.ts` — live vault status
-- `backend/src/routes/v1/keys.ts` — key creation (admin) + usage stats
+### 1. NEW — Developer console / API playground (`/developers`)
+`frontend/components/ApiConsole.tsx` + `frontend/app/developers/page.tsx`
 
-**Modified:**
-- `backend/src/server.ts` — wired /v1/ routes, updated CORS for x-api-key header
-- `backend/src/services/claude.ts` — added exported `screenSanctions()` function
+- **Live playground** that calls the real `/v1` backend with a public demo key:
+  sanctions screen, compliance harmonize (Claude), credit score (Claude), vault status.
+- Editable JSON request body, response viewer with status + latency + JSON coloring.
+- **Auto-generated cURL / JavaScript / Python snippets** per request.
+- **API key panel** (reveal/copy) + **usage meter** (today / month / tier / rate) wired to
+  `/v1/keys/usage`.
+- **Endpoint reference** grid + **pricing tiers** (sandbox / starter / growth / enterprise).
+- Nav CTA "Get API key" points here.
 
-**Status:** ✅ ALL TESTED:
-- Key creation: works, returns `vf_` prefixed keys
-- Sanctions screening: works, real OFAC check
-- Compliance harmonize: works, calls Claude opus-4-8, returns passport
-- Credit score: works, calls Claude haiku-4-5
-- Escrow create: works, real on-chain tx on Base Sepolia
-- Escrow get: works
-- Vault status: works, live chain data
-- Rate limiting: works (free tier hits 429 after 10 calls)
-- Auth: 401 without key
-- Validation: 400 on missing fields
+### 2. Backend robustness — sandbox mode + public demo key
+`backend/src/services/chain.ts` (rewritten), `services/apikeys.ts`, `routes/v1/keys.ts`, `server.ts`
 
----
+- `chain.ts` now **auto-detects live vs. sandbox**. If `ORACLE_PRIVATE_KEY` + contract addresses are
+  missing/placeholder, on-chain actions are **simulated in memory** (tx hashes, vault liquidity,
+  freeze state) — the whole app runs from a fresh clone with zero setup. **The demo can no longer be
+  killed by a bad RPC or unfunded wallet.** Live mode is unchanged when env is valid.
+- `GET /v1/keys/demo` returns a stable, rate-limited public key; `ensureDemoKey()` bootstraps it on
+  startup. Tier `growth` (200/min) so the playground is generous but not abusable.
+- `GET /health` now reports `chainMode: "live" | "demo"`.
 
-## What Still Needs Testing
+### 3. Design system elevation
+`frontend/tailwind.config.ts`, `app/globals.css`, `components/NavBar.tsx`, `components/Footer.tsx`,
+`app/layout.tsx`
 
-1. **Frontend in browser** — design system looks right? wizard flow works end-to-end?
-2. **`/v1/escrow/verify`** — needs a real Bill of Lading image to test (calls Claude vision)
-3. **Frontend → Backend integration** — start both servers, run full trade flow in UI
+- Ambient background (grid + radial cyan/mint/violet glows), refined glass tiers, gradient-ring
+  cards, premium pill buttons, animations (fade-up, float, marquee, glow), custom scrollbar.
+- Softer, more premium accent (`#00f0ff` cyan, `#2ee6a0` mint) — same brand, less neon.
+- New sticky nav (logo mark, active-link state, **live/sandbox status pill** from `/health`,
+  "Get API key" CTA) and a real footer.
 
----
+### 4. Landing / dashboard rebuild (`frontend/app/page.tsx`)
+- Hero with the infra positioning + live settle.sh code card + dual CTA + trust marquee.
+- Live network stats from `/api/vault/stats`.
+- "Built for fintechs" feature grid, **SWIFT vs Vectra** comparison table, How-it-works, CTA band.
 
-## API Usage Example (for external clients)
+### 5. RegulatorView + page polish
+- `RegulatorView.tsx` rewritten from the old gray/blue look into the new design system (it was the
+  last inconsistent surface). `trade` / `vault` / `regulator` page headers unified with kickers.
 
-```bash
-# 1. Create API key (admin)
-curl -X POST http://localhost:3001/v1/keys/create \
-  -H "Content-Type: application/json" \
-  -H "x-admin-secret: vectra-admin-dev" \
-  -d '{"name": "my-app", "tier": "starter"}'
-
-# 2. Screen sanctions
-curl -X POST http://localhost:3001/v1/sanctions/screen \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: vf_your_key_here" \
-  -d '{"names": ["John Doe", "Shenzhen Corp"]}'
-
-# 3. Run compliance
-curl -X POST http://localhost:3001/v1/compliance/harmonize \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: vf_your_key_here" \
-  -d '{
-    "originCountry": "CO",
-    "transitHub": "HK",
-    "destinationCountry": "CN",
-    "amount": 4500,
-    "currency": "USDC",
-    "goodsCategory": "consumer electronics",
-    "importerName": "Maria Restrepo",
-    "exporterName": "Shenzhen Brightway Electronics"
-  }'
-
-# 4. Create + fund escrow (on-chain)
-curl -X POST http://localhost:3001/v1/escrow/create \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: vf_your_key_here" \
-  -d '{
-    "importer": "Maria Restrepo",
-    "exporter": "Shenzhen Brightway Electronics",
-    "amount": 4500,
-    "corridor": ["CO", "HK", "CN"],
-    "goodsCategory": "consumer electronics"
-  }'
-```
+### 6. Docs
+- `README.md` rewritten around the API-first positioning + live/sandbox modes + demo guide.
+- `.env.example` documents `DEMO_API_KEY` and sandbox fallback.
 
 ---
 
-## Architecture After This Session
+## Verified live (against real `.env`, chainMode=live)
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Vectra Flow API                       │
-├─────────────────────────────────────────────────────────┤
-│  /v1/*  (PUBLIC - API key auth)                         │
-│    /v1/compliance/harmonize     ← Claude opus-4-8       │
-│    /v1/compliance/credit-score  ← Claude haiku-4-5      │
-│    /v1/sanctions/screen         ← OFAC SDN (19k entries)│
-│    /v1/escrow/create            ← Base Sepolia on-chain │
-│    /v1/escrow/verify            ← Claude vision + chain │
-│    /v1/escrow/:id               ← SQLite + chain        │
-│    /v1/vault/status             ← Live chain data       │
-│    /v1/keys/create|usage        ← Key management        │
-├─────────────────────────────────────────────────────────┤
-│  /api/*  (INTERNAL - no auth, dashboard backend)        │
-│    /api/trades, /api/compliance, /api/oracle, /api/vault│
-├─────────────────────────────────────────────────────────┤
-│  Auth: x-api-key header → SHA-256 hash → SQLite lookup  │
-│  Rate limit: per-key, per-minute counter                 │
-│  Metering: every call logged with time, status, endpoint │
-│  Tiers: free/starter/growth/enterprise                   │
-└─────────────────────────────────────────────────────────┘
-```
+- `GET /health` → `chainMode: "live"`.
+- `GET /v1/keys/demo` → returns key.
+- `POST /v1/sanctions/screen` → **real OFAC hit** on `ACE ELECTRONIC HK CO., LIMITED` (`clear:false`).
+- `POST /v1/compliance/harmonize` → live Claude: 12 obligations, riskScore 58, Travel Rule applicable.
+- `GET /v1/keys/usage` → metering increments.
+- `GET /v1/vault/status` → real Base Sepolia read ($125k deposited / $19.3k locked).
+- Sandbox boot (env unset) → starts clean, simulated vault, sanctions still real.
 
-## Next Steps (for new session)
+---
 
-1. Test frontend wizard in browser
-2. Add API documentation page (Swagger/OpenAPI or simple docs page)
-3. Deploy to production (Railway/Fly.io)
-4. Stripe integration for API billing
-5. SDK/client library generation
+## Demo tip
+
+In `/developers`, lead with **Sanctions screen** (instant, returns a real OFAC hit — great visual),
+then **Compliance harmonize** to show live Claude + the usage meter ticking. The default body already
+contains the sanctioned HK entity for the "blocked" path.
+
+## Not done (candidate next steps)
+
+- Stripe billing on the pricing tiers (buttons are inert).
+- Multi-corridor vaults in live mode (sandbox already supports the model; live has one COP/CNH vault).
+- `api.vectraflow.dev` is a cosmetic hostname in marketing copy; the playground uses the real base URL.

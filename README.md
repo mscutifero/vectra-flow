@@ -1,142 +1,112 @@
-# Corridor — The Rail Beneath the Rails
+# Vectra Flow — The Settlement Layer Beneath the Rails
 
-> **HKTE Hackathon 2026** · Track: HK Financial Infrastructure  
-> *Programmable CNH clearing hub for LatAm–China cross-border trade*
+> **HKTE Fintech Hackathon 2026** · Track: HK Financial Infrastructure
+> *Programmable CNH clearing for LatAm–China cross-border trade*
 
-## What We Built
-
-Corridor is B2B infrastructure that fintechs plug into to offer small importers a way to **pay or finance** overseas suppliers, with funds held in **isolated smart-contract vaults** that release automatically when an **AI oracle verifies the shipment**.
-
-### Why It Wins
-
-| Criteria | How Corridor scores |
-|---|---|
-| **Innovation (20)** | AI oracle auto-releases escrow + isolated vault architecture (DeFi meets TradeFi) |
-| **Impact & Scale (20)** | $900B LatAm–China corridor, SME capital access, vaults scale without systemic risk |
-| **Feasibility (15)** | thirdweb eliminates toolchain complexity; Claude structured output is production-ready |
-| **HK Alignment (15)** | Every trade routes through the HK CNH vault; compliance follows HKMA/AMLO/FATF |
-| **Presentation (10)** | Journey Map UI + live AI doc verification = dramatic, concrete demo |
-
-## Architecture
-
-```
-LatAm FinTech Console (Next.js)
-       │ POST /api/trades / /compliance / /oracle
-       ▼
-Backend (Node.js + TypeScript + Express)
-  ├─ AI Compliance Harmonizer (Claude claude-opus-4-8) → Compliance Passport
-  ├─ AI Oracle (Claude vision) → verifies Bill of Lading vs PO
-  └─ Chain client (thirdweb SDK)
-            │ createEscrow / registerFunding / release
-            ▼
-Base Sepolia: MarketVault · TradeEscrow
-  └─ COP/CNH Vault (hero) · BRL/CNH Vault (isolation demo)
-```
-
-## Quick Start
-
-### 1. Prerequisites
-
-- Node.js 20+
-- A Base Sepolia ETH faucet (https://www.coinbase.com/faucets/base-ethereum-sepolia-faucet)
-- thirdweb account + project (https://thirdweb.com/dashboard)
-- Anthropic API key (https://console.anthropic.com)
-
-### 2. Clone & Install
+Vectra Flow is the **infrastructure layer fintechs plug into** to pay and finance overseas
+suppliers. One REST API gives them AI compliance, on-chain escrow, and isolated market vaults —
+with every dollar clearing through Hong Kong. The fintech keeps the customer; we move the money.
 
 ```bash
-git clone https://github.com/your-username/corridor
-cd corridor
+curl api.vectraflow.dev/v1/escrow/create \
+  -H "x-api-key: vf_live_…" \
+  -d '{ "importer":"Maria Restrepo", "exporter":"Shenzhen Brightway",
+        "amount":4500, "corridor":["CO","HK","CN"] }'
+# → { "escrowState": "FUNDED", "settledIn": "41s" }
+```
 
+## What's inside
+
+| Surface | What it does |
+|---|---|
+| **`/v1/*` public API** | The product. Key-authed, rate-limited, metered endpoints any fintech integrates against. |
+| **Developer console** (`/developers`) | Live in-browser playground that calls the real `/v1` API, with cURL/JS/Python snippets, usage metering, and pricing tiers. |
+| **Trade console** (`/trade`) | The same pipeline as a guided 4-step wizard: compliance → credit → escrow → oracle release. |
+| **Market vaults** (`/vault`) | Isolated per-corridor liquidity with emergency freeze. |
+| **Regulator view** (`/regulator`) | Zero-PII compliance-trail verification for HKMA / SFC. |
+
+## The `/v1` API
+
+| Endpoint | Powered by |
+|---|---|
+| `POST /v1/sanctions/screen` | Deterministic OFAC SDN match (19,023 entries) |
+| `POST /v1/compliance/harmonize` | Claude `claude-opus-4-8` → multi-jurisdiction passport + Travel Rule |
+| `POST /v1/compliance/credit-score` | Claude `claude-haiku-4-5` → trade-finance underwriting |
+| `POST /v1/escrow/create` | Base Sepolia — create + fund escrow from the vault |
+| `POST /v1/escrow/verify` | Claude vision reads the Bill of Lading → on-chain release |
+| `GET  /v1/escrow/:id` | Escrow state (store + chain) |
+| `GET  /v1/vault/status` | Live corridor vault liquidity |
+| `GET  /v1/keys/usage` | Per-key metering |
+
+Auth: `x-api-key` → SHA-256 → SQLite lookup. Tiers: sandbox / starter / growth / enterprise,
+each with its own rate limit and monthly quota.
+
+## Why it wins
+
+| Criterion | How Vectra Flow scores |
+|---|---|
+| **Innovation** | AI oracle auto-releases escrow; isolated vaults bring Morpho-Blue risk isolation to TradeFi. |
+| **Impact & scale** | $900B LatAm–China corridor; SME capital access; the API model scales to any fintech. |
+| **Feasibility** | Runs today on Base Sepolia + Claude structured output. Live demo key, zero-setup sandbox. |
+| **HK alignment** | Every trade clears through the HK CNH vault; compliance follows HKMA / AMLO / FATF. |
+| **Presentation** | A live, clickable API playground + on-chain settlement = a concrete, dramatic demo. |
+
+## Run it
+
+### Live mode vs. sandbox
+
+The backend auto-detects its mode:
+
+- **Live** — when `ORACLE_PRIVATE_KEY` + the three contract addresses are valid, every escrow/vault
+  action is a real Base Sepolia transaction.
+- **Sandbox** — if those are missing or still placeholders, the chain layer is simulated in memory.
+  The whole product still runs end-to-end (compliance, sanctions, playground, dashboards) from a
+  fresh clone with **zero setup** — so a demo can never be killed by a flaky RPC or an unfunded wallet.
+
+`GET /health` reports the active `chainMode`.
+
+### Quick start
+
+```bash
 npm install --prefix backend
 npm install --prefix frontend
+
+# backend (.env optional in sandbox mode; required for live on-chain)
+cp .env.example backend/.env   # fill ANTHROPIC_API_KEY at minimum
+cd backend && npm run dev      # http://localhost:3001
+
+# frontend
+cd frontend && npm run dev     # http://localhost:3000
 ```
 
-### 3. Deploy Contracts (thirdweb Dashboard)
+Only `ANTHROPIC_API_KEY` is needed for the AI features; everything chain-related falls back to
+sandbox if unset.
 
-1. Go to https://thirdweb.com/dashboard → Deploy Contract
-2. Deploy **MockUSDC**: use the built-in ERC-20 template, 6 decimals, mint 10M to yourself
-3. Deploy **MarketVault** (`contracts/src/MarketVault.sol`): pass MockUSDC address + "COP/CNH"
-4. Deploy second **MarketVault**: pass MockUSDC address + "BRL/CNH"  
-5. Deploy **TradeEscrow** (`contracts/src/TradeEscrow.sol`): pass MockUSDC address + your oracle wallet address
-6. Deposit 50,000 MockUSDC into each MarketVault via the dashboard
+## Demo guide (90 seconds)
 
-### 4. Environment Setup
+1. **Dashboard** → the positioning, live network stats, SWIFT-vs-Vectra comparison.
+2. **Developers** → hit **Sanctions screen** in the playground — it returns a real OFAC hit on
+   *ACE ELECTRONIC HK CO., LIMITED*. Then run **Compliance harmonize** (live Claude) and watch the
+   usage meter tick up. Copy the cURL snippet — this is what a fintech integrates.
+3. **New Trade** → run the pre-filled hero scenario end to end: compliance passport → fund escrow →
+   upload a Bill of Lading → AI oracle (Claude vision) reads the document and releases on-chain.
+   No document handy? Step 4 has one-click **sample B/Ls** — the *valid* one releases, the
+   *mismatched* one is rejected. Copy the tx hash.
+4. **Regulator** → paste the hash → **COMPLIANCE TRAIL INTACT** with zero PII.
+5. **Vaults** → emergency-freeze the corridor; note other corridors are unaffected.
 
-```bash
-cp .env.example backend/.env
-cp .env.example frontend/.env.local  # only needs NEXT_PUBLIC_THIRDWEB_CLIENT_ID
-```
-
-Fill in `backend/.env`:
-```
-ANTHROPIC_API_KEY=sk-ant-...
-BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
-ORACLE_PRIVATE_KEY=0x...
-THIRDWEB_CLIENT_ID=...
-THIRDWEB_SECRET_KEY=...
-ESCROW_ADDRESS=0x...
-VAULT_BRL_ADDRESS=0x...
-VAULT_COP_ADDRESS=0x...
-MOCK_USDC_ADDRESS=0x...
-```
-
-### 5. Run
-
-```bash
-# Terminal 1: Backend
-cd backend && npm run dev
-
-# Terminal 2: Frontend  
-cd frontend && npm run dev
-```
-
-Open http://localhost:3000
-
-## Demo Guide (90 seconds)
-
-### Setup before demo
-1. Backend running, ANTHROPIC_API_KEY valid
-2. Contract addresses in .env (or stubs will return mock hashes — still works for UI demo)
-
-### Happy Path (Mode B — Finance & Protect)
-1. Navigate to **New Trade** → form pre-filled with hero scenario
-2. Click **Submit Trade** → watch AI Compliance Harmonizer run
-3. **Journey Map** appears: 3 jurisdictions · 11 policy obligations · GO ✓
-4. Click **Fund via COP/CNH Vault** → escrow funded instantly
-5. Upload `bol_valid.png` (or any image) → AI Oracle verifies → **Escrow Released On-Chain** ✓
-6. Copy the tx hash
-
-### Regulator View (HKMA demo)
-7. Navigate to **Regulator** → paste tx hash → **COMPLIANCE TRAIL INTACT ✓**
-8. Note: no names, no amounts — only jurisdiction trail
-
-### Blocked Path (Sanctions)
-9. Back to **New Trade** → change Exporter to "Sanctioned Trading LLC"
-10. Submit → **Journey Map** shows BLOCK ✗ — vault never funds
-
-### Vault Isolation
-11. Navigate to **Vaults** → BRL/CNH vault shows FROZEN 🔴
-12. Note: COP/CNH vault still ACTIVE 🟢 → risk isolation works
-
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Smart Contracts | Solidity 0.8.20 · Base Sepolia · thirdweb |
-| Blockchain Client | thirdweb SDK v5 |
-| Backend | Node.js 20 · TypeScript · Express |
-| AI | Anthropic Claude claude-opus-4-8 · Zod structured output |
-| Frontend | Next.js 14 · Tailwind CSS · framer-motion · thirdweb React SDK |
+| Public API | Node.js 20 · TypeScript · Express · SQLite metering |
+| AI | Anthropic Claude (`claude-opus-4-8`, `claude-haiku-4-5`) · Zod structured output |
+| Chain | Solidity 0.8.20 · Base Sepolia · ethers v6 · thirdweb |
+| Frontend | Next.js 14 · Tailwind · framer-motion · lucide-react |
 
-## Out of Scope (by design)
+## Out of scope (by design)
 
-Real custody/licensing · real Chainlink oracles · real OFAC feed · production auth · mainnet.
-*We demo the mechanism, not a licensed processor.*
-
-## Team
-
-HKTE Hackathon 2026 Team — Corridor
+Real custody/licensing · production auth · mainnet. *We demo the mechanism, not a licensed processor.*
 
 ---
 

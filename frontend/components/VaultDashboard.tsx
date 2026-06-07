@@ -22,56 +22,40 @@ function fmt(n: string | number) {
 
 function StatusDot({ status }: { status: 'ACTIVE' | 'FROZEN' }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-sm font-bold ${
-        status === 'ACTIVE' ? 'text-mint-400' : 'text-red-400'
-      }`}
-    >
-      <span
-        className={`w-2.5 h-2.5 rounded-full animate-glow-pulse ${
-          status === 'ACTIVE' ? 'bg-mint-400 shadow-glow-green' : 'bg-red-400'
-        }`}
-      />
-      {status}
+    <span className={`inline-flex items-center gap-1.5 text-xs font-mono font-medium uppercase tracking-wide ${
+      status === 'ACTIVE' ? 'text-success-600' : 'text-error-600'
+    }`}>
+      <span className={`w-[6px] h-[6px] rounded-full ${status === 'ACTIVE' ? 'bg-success-500' : 'bg-error-500'}`} />
+      {status === 'ACTIVE' ? 'Released' : 'Frozen'}
     </span>
   );
 }
 
 function ConfirmModal({
-  vaultName,
-  action,
-  onConfirm,
-  onCancel,
+  vaultName, action, onConfirm, onCancel,
 }: {
-  vaultName: string;
-  action: 'freeze' | 'unfreeze';
-  onConfirm: () => void;
-  onCancel: () => void;
+  vaultName: string; action: 'freeze' | 'unfreeze'; onConfirm: () => void; onCancel: () => void;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="glass border border-teal-800/60 rounded-2xl p-7 max-w-sm w-full mx-4 space-y-5">
-        <h3 className="text-white font-extrabold text-lg tracking-tight">
-          {action === 'freeze' ? 'Emergency Freeze' : 'Unfreeze Vault'}
-        </h3>
-        <p className="text-gray-400 text-sm">
-          {action === 'freeze'
-            ? `Freeze the ${vaultName} vault? All active escrows will remain locked until the freeze is lifted.`
-            : `Unfreeze the ${vaultName} vault? Trading will resume on this corridor.`}
-        </p>
-        <div className="flex gap-3 justify-end">
-          <button
-            onClick={onCancel}
-            className="px-5 py-2.5 text-sm text-gray-400 hover:text-white rounded-full border border-teal-800/40 hover:border-teal-700 transition-all duration-200"
-          >
-            Cancel
-          </button>
+    <div className="fixed inset-0 bg-[rgba(20,20,26,.5)] backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="bg-surface border border-border max-w-sm w-full mx-4 shadow-lg overflow-hidden">
+        <div className="px-6 py-5 border-b border-border-subtle flex items-center justify-between">
+          <h3 className="text-fg font-bold text-lg">{action === 'freeze' ? 'Emergency Freeze' : 'Unfreeze Vault'}</h3>
+          <button onClick={onCancel} className="w-7 h-7 bg-subtle text-fg-secondary grid place-items-center text-sm hover:bg-muted">✕</button>
+        </div>
+        <div className="px-6 py-5">
+          <p className="text-fg-secondary text-sm">
+            {action === 'freeze'
+              ? `Freeze the ${vaultName} vault? All active escrows will remain locked until the freeze is lifted.`
+              : `Unfreeze the ${vaultName} vault? Trading will resume on this corridor.`}
+          </p>
+        </div>
+        <div className="px-6 py-4 border-t border-border-subtle bg-subtle flex gap-3 justify-end">
+          <button onClick={onCancel} className="px-5 py-2.5 text-sm text-fg-secondary hover:text-fg hover:bg-muted transition-colors">Cancel</button>
           <button
             onClick={onConfirm}
-            className={`px-5 py-2.5 text-sm font-bold rounded-full transition-all duration-200 ${
-              action === 'freeze'
-                ? 'bg-red-500/20 border border-red-500/50 text-red-300 hover:bg-red-500/30'
-                : 'bg-mint-400/20 border border-mint-400/50 text-mint-400 hover:bg-mint-400/30'
+            className={`px-5 py-2.5 text-sm font-semibold transition-colors ${
+              action === 'freeze' ? 'bg-error-500 text-white hover:bg-error-600' : 'bg-brand-500 text-white hover:bg-brand-600'
             }`}
           >
             {action === 'freeze' ? 'Freeze' : 'Unfreeze'}
@@ -92,21 +76,15 @@ export default function VaultDashboard() {
     try {
       const data = await apiFetch<any>('/api/vault');
       setVault({
-        id: data.id,
-        corridorName: data.corridorName,
-        address: data.address,
+        id: data.id, corridorName: data.corridorName, address: data.address,
         status: data.frozen ? 'FROZEN' : 'ACTIVE',
-        totalDeposited: data.totalDeposited,
-        totalLocked: data.totalLocked,
-        available: data.available,
-        activeEscrows: data.activeEscrows,
+        totalDeposited: data.totalDeposited, totalLocked: data.totalLocked,
+        available: data.available, activeEscrows: data.activeEscrows,
       });
       setError(null);
     } catch (e: any) {
       setError(e.message || 'Failed to load vault data');
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   }
 
   useEffect(() => {
@@ -119,10 +97,7 @@ export default function VaultDashboard() {
     if (!modal || !vault) return;
     try {
       if (modal.action === 'freeze') {
-        await apiFetch('/api/vault/freeze', {
-          method: 'POST',
-          body: JSON.stringify({ reason: 'Emergency freeze by operator' }),
-        });
+        await apiFetch('/api/vault/freeze', { method: 'POST', body: JSON.stringify({ reason: 'Emergency freeze by operator' }) });
       } else {
         await apiFetch('/api/vault/unfreeze', { method: 'POST' });
       }
@@ -135,20 +110,16 @@ export default function VaultDashboard() {
 
   if (loading) {
     return (
-      <div className="space-y-6 max-w-4xl">
-        <div className="glass border border-teal-800/40 rounded-2xl p-8 text-center text-gray-500">
-          Loading vault data from Base Sepolia...
-        </div>
+      <div className="max-w-4xl">
+        <div className="bg-surface border border-border p-8 text-center text-fg-tertiary">Loading vault data from Base Sepolia...</div>
       </div>
     );
   }
 
   if (error || !vault) {
     return (
-      <div className="space-y-6 max-w-4xl">
-        <div className="glass border border-red-500/30 rounded-2xl p-8 text-center text-red-400">
-          {error || 'Failed to load vault'}
-        </div>
+      <div className="max-w-4xl">
+        <div className="bg-error-50 border border-error-500 p-8 text-center text-error-600">{error || 'Failed to load vault'}</div>
       </div>
     );
   }
@@ -156,74 +127,56 @@ export default function VaultDashboard() {
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Risk isolation notice */}
-      <div className="glass border border-cyan-400/20 rounded-xl p-4">
-        <p className="text-cyan-400 font-bold text-sm mb-1">
-          Isolated Market Vaults — Morpho Blue-inspired risk isolation
-        </p>
-        <p className="text-gray-500 text-xs">
-          Each corridor is a separate vault. If one freezes, others continue operating.
-        </p>
+      <div className="bg-brand-50 border border-brand-200 p-4">
+        <p className="text-brand-700 font-semibold text-sm mb-1">Isolated Market Vaults — Morpho Blue-inspired risk isolation</p>
+        <p className="text-fg-tertiary text-xs">Each corridor is a separate vault. If one freezes, others continue operating.</p>
       </div>
 
       {/* Vault card */}
-      <div
-        className={`glass rounded-2xl border p-6 space-y-5 transition-all ${
-          vault.status === 'FROZEN' ? 'border-red-500/30' : 'border-teal-800/40'
-        }`}
-      >
-        {/* Header */}
+      <div className={`bg-surface border p-6 space-y-5 shadow-xs ${vault.status === 'FROZEN' ? 'border-error-500' : 'border-border'}`}>
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-white font-extrabold text-lg tracking-tight">{vault.corridorName}</h3>
-            <p className="text-gray-600 text-xs mt-0.5 font-mono truncate">{vault.address}</p>
+            <h3 className="text-fg font-bold text-lg tracking-tight">{vault.corridorName}</h3>
+            <p className="text-fg-tertiary text-xs mt-0.5 font-mono truncate">{vault.address}</p>
           </div>
           <StatusDot status={vault.status} />
         </div>
 
         {vault.freezeReason && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5 text-xs text-red-300">
-            {vault.freezeReason}
-          </div>
+          <div className="bg-error-50 border border-error-500 px-4 py-2.5 text-xs text-error-600">{vault.freezeReason}</div>
         )}
 
-        {/* Stats grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          <div className="bg-navy-800/60 border border-teal-800/30 rounded-xl px-4 py-3">
-            <p className="text-gray-500 text-xs font-bold uppercase mb-1">Deposited</p>
-            <p className="text-white font-extrabold">{fmt(vault.totalDeposited)}</p>
+          <div className="bg-subtle border border-border px-4 py-3">
+            <p className="text-xs font-mono uppercase tracking-wide text-fg-tertiary mb-1">Deposited</p>
+            <p className="text-fg font-bold font-mono tabular">{fmt(vault.totalDeposited)}</p>
           </div>
-          <div className="bg-navy-800/60 border border-teal-800/30 rounded-xl px-4 py-3">
-            <p className="text-gray-500 text-xs font-bold uppercase mb-1">Locked</p>
-            <p className="text-amber-400 font-extrabold">{fmt(vault.totalLocked)}</p>
+          <div className="bg-subtle border border-border px-4 py-3">
+            <p className="text-xs font-mono uppercase tracking-wide text-fg-tertiary mb-1">Locked</p>
+            <p className="text-warning-600 font-bold font-mono tabular">{fmt(vault.totalLocked)}</p>
           </div>
-          <div className="bg-navy-800/60 border border-teal-800/30 rounded-xl px-4 py-3">
-            <p className="text-gray-500 text-xs font-bold uppercase mb-1">Available</p>
-            <p className={`font-extrabold ${vault.status === 'FROZEN' ? 'text-red-400' : 'text-mint-400'}`}>
+          <div className="bg-subtle border border-border px-4 py-3">
+            <p className="text-xs font-mono uppercase tracking-wide text-fg-tertiary mb-1">Available</p>
+            <p className={`font-bold font-mono tabular ${vault.status === 'FROZEN' ? 'text-error-500' : 'text-success-600'}`}>
               {vault.status === 'FROZEN' ? '$0 (frozen)' : fmt(vault.available)}
             </p>
           </div>
-          <div className="bg-navy-800/60 border border-teal-800/30 rounded-xl px-4 py-3">
-            <p className="text-gray-500 text-xs font-bold uppercase mb-1">Escrows</p>
-            <p className="text-cyan-400 font-extrabold">{vault.activeEscrows}</p>
+          <div className="bg-subtle border border-border px-4 py-3">
+            <p className="text-xs font-mono uppercase tracking-wide text-fg-tertiary mb-1">Escrows</p>
+            <p className="text-brand-600 font-bold font-mono tabular">{vault.activeEscrows}</p>
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <p className="text-xs text-gray-600">
-            Chain: <span className="text-gray-400 font-bold">Base Sepolia (84532)</span>
+          <p className="text-xs text-fg-tertiary">
+            Chain: <span className="text-fg-secondary font-semibold">Base Sepolia (84532)</span>
           </p>
           {vault.status === 'ACTIVE' ? (
-            <button
-              onClick={() => setModal({ action: 'freeze' })}
-              className="bg-red-500/15 border border-red-500/40 hover:bg-red-500/25 text-red-300 text-xs px-5 py-2.5 rounded-full font-bold transition-all duration-200"
-            >
+            <button onClick={() => setModal({ action: 'freeze' })} className="bg-error-500 hover:bg-error-600 text-white text-xs px-5 py-2.5 font-semibold transition-colors">
               Emergency Freeze
             </button>
           ) : (
-            <button
-              onClick={() => setModal({ action: 'unfreeze' })}
-              className="border border-teal-700 hover:border-mint-400/40 text-gray-300 hover:text-mint-400 text-xs px-5 py-2.5 rounded-full font-bold transition-all duration-200"
-            >
+            <button onClick={() => setModal({ action: 'unfreeze' })} className="border border-border-strong text-fg-secondary hover:text-fg text-xs px-5 py-2.5 font-semibold hover:bg-subtle transition-colors">
               Unfreeze Vault
             </button>
           )}
@@ -231,18 +184,13 @@ export default function VaultDashboard() {
       </div>
 
       {/* Explainer */}
-      <div className="glass border border-teal-800/30 rounded-xl p-4 text-xs text-gray-500 space-y-1">
-        <p className="font-bold text-gray-400">Vault isolation:</p>
+      <div className="bg-subtle border border-border p-4 text-xs text-fg-tertiary space-y-1">
+        <p className="font-semibold text-fg-secondary">Vault isolation:</p>
         <p>Each vault&apos;s liquidity is ring-fenced. Data refreshes every 10s from on-chain state.</p>
       </div>
 
       {modal && (
-        <ConfirmModal
-          vaultName={vault.corridorName}
-          action={modal.action}
-          onConfirm={confirmAction}
-          onCancel={() => setModal(null)}
-        />
+        <ConfirmModal vaultName={vault.corridorName} action={modal.action} onConfirm={confirmAction} onCancel={() => setModal(null)} />
       )}
     </div>
   );

@@ -40,3 +40,56 @@ export const api = {
   manualRelease: (escrowId: string) =>
     apiFetch('/api/oracle/manual-release', { method: 'POST', body: JSON.stringify({ escrowId }) }),
 };
+
+// ---------------------------------------------------------------------------
+// Public /v1 API client — used by the in-product developer playground.
+// Fetches a stable public demo key once, then calls the same endpoints an
+// external fintech would integrate against.
+// ---------------------------------------------------------------------------
+
+export const API_BASE_URL = BASE_URL;
+
+let demoKeyPromise: Promise<string> | null = null;
+
+export function getDemoKey(): Promise<string> {
+  if (!demoKeyPromise) {
+    demoKeyPromise = apiFetch<{ data: { key: string } }>('/v1/keys/demo')
+      .then((r) => r.data.key)
+      .catch((e) => {
+        demoKeyPromise = null;
+        throw e;
+      });
+  }
+  return demoKeyPromise;
+}
+
+export interface V1Result<T = any> {
+  ok: boolean;
+  status: number;
+  durationMs: number;
+  body: T;
+}
+
+/** Call a /v1 endpoint with the demo key; returns the raw response + metadata. */
+export async function callV1(
+  method: 'GET' | 'POST',
+  path: string,
+  body?: Record<string, unknown>
+): Promise<V1Result> {
+  const key = await getDemoKey();
+  const start = performance.now();
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const durationMs = Math.round(performance.now() - start);
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, durationMs, body: json };
+}
+
+export function getUsage(): Promise<any> {
+  return getDemoKey().then((key) =>
+    fetch(`${BASE_URL}/v1/keys/usage`, { headers: { 'x-api-key': key } }).then((r) => r.json())
+  );
+}

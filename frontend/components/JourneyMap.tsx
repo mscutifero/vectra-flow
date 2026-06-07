@@ -1,7 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
 const FLAGS: Record<string, string> = {
   AR: '🇦🇷', BO: '🇧🇴', BR: '🇧🇷', CL: '🇨🇱', CO: '🇨🇴',
   CR: '🇨🇷', CU: '🇨🇺', DO: '🇩🇴', EC: '🇪🇨', SV: '🇸🇻',
@@ -12,11 +10,7 @@ const FLAGS: Record<string, string> = {
   ID: '🇮🇩', PH: '🇵🇭',
 };
 
-const ROLES: Record<number, string> = {
-  0: 'ORIGIN',
-  1: 'HUB',
-  2: 'DESTINATION',
-};
+const ROLES: Record<number, string> = { 0: 'ORIGIN', 1: 'HUB', 2: 'DESTINATION' };
 
 interface Obligation {
   jurisdiction: string;
@@ -37,14 +31,14 @@ export interface JourneyMapProps {
 
 function StatusBadge({ status }: { status: JourneyMapProps['overallStatus'] }) {
   const config = {
-    CLEAR: { label: 'CLEAR', bg: 'bg-mint-400/10', border: 'border-mint-400/50', text: 'text-mint-400', shadow: 'shadow-glow-green' },
-    ACTION_REQUIRED: { label: 'HOLD', bg: 'bg-amber-500/10', border: 'border-amber-500/50', text: 'text-amber-400', shadow: '' },
-    BLOCKED: { label: 'BLOCKED', bg: 'bg-red-500/10', border: 'border-red-500/50', text: 'text-red-400', shadow: '' },
+    CLEAR: { label: 'CLEAR', bg: 'bg-success-50', border: 'border-success-500', text: 'text-success-600' },
+    ACTION_REQUIRED: { label: 'HOLD', bg: 'bg-warning-50', border: 'border-warning-500', text: 'text-warning-600' },
+    BLOCKED: { label: 'BLOCKED', bg: 'bg-error-50', border: 'border-error-500', text: 'text-error-600' },
   }[status];
 
   return (
-    <div className={`inline-flex items-center px-6 py-3 rounded-full border ${config.bg} ${config.border} ${config.shadow}`}>
-      <span className={`text-xl font-extrabold tracking-wider ${config.text}`}>{config.label}</span>
+    <div className={`inline-flex items-center px-6 py-3 border ${config.bg} ${config.border}`}>
+      <span className={`text-xl font-bold tracking-wider font-mono ${config.text}`}>{config.label}</span>
     </div>
   );
 }
@@ -54,15 +48,15 @@ function ObligationCard({ ob }: { ob: Obligation }) {
   const isBlocked = ob.status === 'blocked' || ob.status === 'failed';
 
   const colorClass = isBlocked
-    ? 'border-red-500/30 bg-red-500/5 text-red-300'
+    ? 'border-error-500 bg-error-50 text-error-600'
     : isPassed
-    ? 'border-mint-400/30 bg-mint-400/5 text-mint-400'
-    : 'border-amber-500/30 bg-amber-500/5 text-amber-300';
+    ? 'border-success-500 bg-success-50 text-success-600'
+    : 'border-warning-500 bg-warning-50 text-warning-600';
 
   const icon = isBlocked ? '✗' : isPassed ? '✓' : '⚠';
 
   return (
-    <div className={`border rounded-lg px-3 py-2 text-xs ${colorClass}`}>
+    <div className={`border px-3 py-2 text-xs ${colorClass}`}>
       <span className="font-bold mr-1">{icon}</span>
       {ob.requirement}
       <span className="opacity-50 ml-1">({ob.status})</span>
@@ -71,57 +65,33 @@ function ObligationCard({ ob }: { ob: Obligation }) {
 }
 
 function RiskMeter({ score }: { score: number }) {
-  const color =
-    score < 40 ? 'bg-mint-400' : score < 70 ? 'bg-amber-400' : 'bg-red-400';
-  const glowColor =
-    score < 40 ? 'shadow-glow-green' : '';
-  const label =
-    score < 40 ? 'Low Risk' : score < 70 ? 'Medium Risk' : 'High Risk';
+  const color = score < 40 ? 'bg-success-500' : score < 70 ? 'bg-warning-500' : 'bg-error-500';
+  const label = score < 40 ? 'Low Risk' : score < 70 ? 'Medium Risk' : 'High Risk';
 
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs text-gray-500 font-semibold w-16">Risk</span>
-      <div className={`flex-1 bg-navy-800 rounded-full h-2.5 ${glowColor}`}>
-        <div
-          className={`h-2.5 rounded-full transition-all duration-700 ${color}`}
-          style={{ width: `${Math.min(100, score)}%` }}
-        />
+      <span className="text-xs text-fg-tertiary font-semibold w-16">Risk</span>
+      <div className="flex-1 bg-muted h-2.5">
+        <div className={`h-2.5 transition-all duration-700 ${color}`} style={{ width: `${Math.min(100, score)}%` }} />
       </div>
-      <span className="text-xs text-gray-400 w-28 text-right font-mono">
-        {score}/100 — {label}
-      </span>
-    </div>
-  );
-}
-
-function SkeletonPulse() {
-  return (
-    <div className="animate-pulse space-y-4">
-      <div className="h-6 bg-teal-900 rounded w-1/2" />
-      <div className="h-16 bg-teal-900 rounded w-40 mx-auto" />
-      <div className="flex gap-4 justify-center">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-20 w-28 bg-teal-900 rounded-lg" />
-        ))}
-      </div>
-      <div className="h-24 bg-teal-900 rounded" />
+      <span className="text-xs text-fg-secondary w-28 text-right font-mono">{score}/100 — {label}</span>
     </div>
   );
 }
 
 export default function JourneyMap({
-  corridor,
-  obligations,
-  policyCount,
-  overallStatus,
-  decisionReasons,
-  riskScore,
-  isLoading,
+  corridor, obligations, policyCount, overallStatus, decisionReasons, riskScore, isLoading,
 }: JourneyMapProps) {
   if (isLoading) {
     return (
-      <div className="glass border border-teal-800/40 rounded-2xl p-6">
-        <SkeletonPulse />
+      <div className="bg-surface border border-border p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-6 bg-muted w-1/2" />
+          <div className="h-16 bg-muted w-40 mx-auto" />
+          <div className="flex gap-4 justify-center">
+            {[0, 1, 2].map((i) => <div key={i} className="h-20 w-28 bg-muted" />)}
+          </div>
+        </div>
       </div>
     );
   }
@@ -132,106 +102,71 @@ export default function JourneyMap({
   }, {});
 
   return (
-    <div className="glass border border-teal-800/40 rounded-2xl p-6 space-y-6">
-      {/* Header */}
+    <div className="bg-surface border border-border p-6 space-y-6 shadow-xs">
       <div className="flex items-center justify-between">
-        <div className="text-sm text-gray-400 font-mono">
-          <span className="text-cyan-400 font-semibold">{corridor.length} jurisdictions</span>
+        <div className="text-sm text-fg-secondary font-mono">
+          <span className="text-brand-600 font-semibold">{corridor.length} jurisdictions</span>
           {' · '}
-          <span className="text-white font-semibold">{policyCount} obligations</span>
+          <span className="text-fg font-semibold">{policyCount} obligations</span>
           {' · '}
-          <span className="text-mint-400">AI-harmonized</span>
+          <span className="text-success-600">AI-harmonized</span>
         </div>
       </div>
 
-      {/* Status */}
       <div className="flex justify-center">
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.4, type: 'spring' }}
-        >
-          <StatusBadge status={overallStatus} />
-        </motion.div>
+        <StatusBadge status={overallStatus} />
       </div>
 
-      {/* Corridor path */}
       <div className="flex items-center justify-center gap-2">
         {corridor.map((code, i) => (
           <div key={code} className="flex items-center gap-2">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.2, duration: 0.3 }}
-              className="flex flex-col items-center"
-            >
-              <div className="glass border border-teal-700/60 rounded-xl px-5 py-3 text-center hover:-translate-y-0.5 transition-all duration-200">
+            <div className="flex flex-col items-center">
+              <div className="border border-border bg-surface px-5 py-3 text-center">
                 <div className="text-2xl mb-1">{FLAGS[code] ?? '🌐'}</div>
-                <div className="text-white font-bold text-sm">{code}</div>
-                <div className="text-gray-500 text-xs mt-0.5 font-mono">
-                  {ROLES[i] ?? 'TRANSIT'}
-                </div>
+                <div className="text-fg font-bold text-sm">{code}</div>
+                <div className="text-fg-tertiary text-xs mt-0.5 font-mono">{ROLES[i] ?? 'TRANSIT'}</div>
               </div>
-            </motion.div>
+            </div>
             {i < corridor.length - 1 && (
-              <motion.div
-                initial={{ opacity: 0, scaleX: 0 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={{ delay: i * 0.2 + 0.15, duration: 0.25 }}
-                className="flex items-center"
-              >
-                <div className="w-8 h-0.5 bg-gradient-to-r from-cyan-400 to-mint-400" />
-                <div className="text-cyan-400 text-lg -ml-1">▶</div>
-              </motion.div>
+              <div className="flex items-center">
+                <div className="w-8 h-0.5 bg-brand-500" />
+                <div className="text-brand-500 text-lg -ml-1">▶</div>
+              </div>
             )}
           </div>
         ))}
       </div>
 
-      {/* Obligations */}
       <div>
-        <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-3 font-bold">
-          Compliance Obligations
-        </h3>
+        <h3 className="text-xs font-mono uppercase tracking-widest text-fg-tertiary mb-3 font-medium">Compliance Obligations</h3>
         <div className="grid grid-cols-3 gap-4">
           {corridor.map((code) => (
             <div key={code} className="space-y-2">
               <div className="flex items-center gap-1.5 mb-2">
                 <span className="text-base">{FLAGS[code] ?? '🌐'}</span>
-                <span className="text-xs font-bold text-gray-300">{code}</span>
+                <span className="text-xs font-bold text-fg">{code}</span>
               </div>
               {(byJurisdiction[code]?.length ?? 0) > 0 ? (
-                byJurisdiction[code].map((ob, j) => (
-                  <ObligationCard key={j} ob={ob} />
-                ))
+                byJurisdiction[code].map((ob, j) => <ObligationCard key={j} ob={ob} />)
               ) : (
-                <div className="text-xs text-gray-600 italic">No obligations</div>
+                <div className="text-xs text-fg-tertiary italic">No obligations</div>
               )}
             </div>
           ))}
         </div>
       </div>
 
-      {/* Decision reasons */}
       {decisionReasons.length > 0 && (
         <div>
-          <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-2 font-bold">
-            Decision Reasons
-          </h3>
+          <h3 className="text-xs font-mono uppercase tracking-widest text-fg-tertiary mb-2 font-medium">Decision Reasons</h3>
           <div className="flex flex-wrap gap-2">
             {decisionReasons.map((reason, i) => (
-              <span
-                key={i}
-                className="bg-teal-900/50 border border-teal-700/40 text-gray-300 text-xs px-3 py-1.5 rounded-full"
-              >
-                {reason}
-              </span>
+              <span key={i} className="bg-subtle border border-border text-fg-secondary text-xs px-3 py-1.5">{reason}</span>
             ))}
           </div>
         </div>
       )}
 
-      {/* Risk meter */}
       <RiskMeter score={riskScore} />
     </div>
   );

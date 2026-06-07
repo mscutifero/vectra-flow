@@ -1,7 +1,26 @@
 import { Router, Request, Response } from 'express';
-import { createApiKey, getUsageStats, validateApiKey } from '../../services/apikeys';
+import { createApiKey, getUsageStats, validateApiKey, ensureDemoKey } from '../../services/apikeys';
 
 const router = Router();
+
+/**
+ * GET /v1/keys/demo
+ *
+ * Returns a stable, rate-limited public demo key so the in-product API
+ * playground can issue live /v1 calls with zero onboarding. Demo affordance
+ * only — real tenants receive scoped keys from the dashboard.
+ */
+router.get('/demo', (_req: Request, res: Response): void => {
+  const demo = ensureDemoKey();
+  res.json({
+    success: true,
+    data: {
+      key: demo.key,
+      tier: demo.tier,
+      note: 'Public demo key — rate limited. Issue your own key for production.',
+    },
+  });
+});
 
 /**
  * POST /v1/keys/create

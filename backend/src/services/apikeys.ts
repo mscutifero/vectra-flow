@@ -139,6 +139,32 @@ export function createApiKey(name: string, tier: string = 'free'): { id: string;
   return { id, key: rawKey };
 }
 
+/**
+ * Ensure a stable, public demo API key exists so the in-product API playground
+ * can make live /v1 calls without an admin onboarding step. Idempotent.
+ *
+ * This is a hackathon/demo affordance — in production, keys are issued per
+ * tenant behind the dashboard auth wall. The demo key is rate-limited like any
+ * other ("growth" tier) so it cannot be abused to exhaust the backend.
+ */
+export function ensureDemoKey(): { id: string; key: string; tier: string } {
+  const rawKey = process.env.DEMO_API_KEY || 'vf_demo_playground_key_hkfintech2026';
+  const hash = hashKey(rawKey);
+  const existing = db.prepare('SELECT id, tier FROM api_keys WHERE key_hash = ?').get(hash) as
+    | { id: string; tier: string }
+    | undefined;
+
+  if (existing) {
+    return { id: existing.id, key: rawKey, tier: existing.tier };
+  }
+
+  const id = 'key_demo_playground';
+  const tier = 'growth';
+  const { rate, quota } = { rate: 200, quota: 50000 };
+  insertKey.run(id, hash, 'Demo Playground', tier, rate, quota, new Date().toISOString());
+  return { id, key: rawKey, tier };
+}
+
 export function getUsageStats(keyId: string): { today: number; thisMonth: number } {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);

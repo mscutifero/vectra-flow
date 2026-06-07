@@ -135,31 +135,41 @@ export async function verifyDocument(params: {
       'You are a shipping document verification oracle. Analyze the provided document against ' +
       'the purchase order details. Extract all fields and verify accuracy.';
 
-    const contentBlocks: Anthropic.MessageParam['content'] =
+    // The document is sent to Claude vision so it can actually read the page:
+    // PDFs go in a `document` block (base64, GA — no beta header needed), images
+    // in an `image` block. We pin to the model's native multimodal support so the
+    // oracle extracts real fields rather than echoing the PO context back.
+    const documentBlock =
       params.documentMediaType === 'application/pdf'
-        ? [
-            {
-              type: 'text',
-              text:
-                'The following is a base64-encoded PDF shipping document. Analyze it as if you ' +
-                'can read its content:\n\n[PDF base64 data provided — treat as Bill of Lading]\n\n' +
-                `Purchase Order Context:\n${params.purchaseOrderContext}`,
+        ? {
+            type: 'document',
+            source: {
+              type: 'base64',
+              media_type: 'application/pdf',
+              data: params.documentBase64,
             },
-          ]
-        : [
-            {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: params.documentMediaType as 'image/png' | 'image/jpeg',
-                data: params.documentBase64,
-              },
+          }
+        : {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: params.documentMediaType,
+              data: params.documentBase64,
             },
-            {
-              type: 'text',
-              text: `Purchase Order Context:\n${params.purchaseOrderContext}`,
-            },
-          ];
+          };
+
+    // The `document` content block isn't in this SDK version's param types yet,
+    // but the Messages API accepts it on anthropic-version 2023-06-01 — cast through.
+    const contentBlocks = [
+      documentBlock,
+      {
+        type: 'text',
+        text:
+          'Read the attached shipping document (Bill of Lading) and extract its fields. ' +
+          'Compare them against the purchase order below and decide whether to release escrow.\n\n' +
+          `Purchase Order Context:\n${params.purchaseOrderContext}`,
+      },
+    ] as unknown as Anthropic.MessageParam['content'];
 
     const raw = await callClaude(
       client,

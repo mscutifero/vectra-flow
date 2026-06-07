@@ -9,8 +9,14 @@ import vaultRouter from './routes/vault';
 import v1Router from './routes/v1/index';
 import keysRouter from './routes/v1/keys';
 import { getTrade, setTrade, getAllTrades } from './services/db';
+import { ensureDemoKey } from './services/apikeys';
+import { CHAIN_MODE } from './services/chain';
 
 dotenv.config();
+
+// Bootstrap a stable public demo key so the in-product API playground works
+// out of the box on a fresh clone.
+ensureDemoKey();
 
 const app = express();
 app.use(cors({
@@ -28,7 +34,9 @@ export const tradeStore = {
 };
 
 // Health
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'vectra-flow-api' }));
+app.get('/health', (_req, res) =>
+  res.json({ status: 'ok', service: 'vectra-flow-api', chainMode: CHAIN_MODE }),
+);
 
 // Dashboard routes (internal, no auth)
 app.use('/api/oracle', oracleRouter);

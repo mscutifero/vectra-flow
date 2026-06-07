@@ -1,0 +1,103 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1614 >>
+stream
+0.04 0.09 0.16 RG 1.5 w 50 820 500 1 re S
+0.2 0.7 0.7 RG 2 w 50 438 500 382 re S
+BT
+/F1 11 Tf
+1 0 0 1 60 800 Tm
+/F2 20 Tf
+(BILL OF LADING) Tj
+1 0 0 1 60 786 Tm
+/F1 10 Tf
+(Ocean / Multimodal Transport Document  -  SHIPPED ON BOARD) Tj
+1 0 0 1 60 778 Tm
+/F1 11 Tf
+() Tj
+1 0 0 1 60 760 Tm
+/F2 11 Tf
+(B/L Number:        BL-CN-CO-20260601-4512) Tj
+1 0 0 1 60 742 Tm
+/F1 11 Tf
+(Shipment ID:       SHB-2026-CO-04512) Tj
+1 0 0 1 60 720 Tm
+/F1 11 Tf
+(Shipped on Board:  2026-06-01) Tj
+1 0 0 1 60 704 Tm
+/F2 11 Tf
+(Shipper \(Exporter\):) Tj
+1 0 0 1 60 682 Tm
+/F1 11 Tf
+(Shenzhen Brightway Electronics Co., Ltd) Tj
+1 0 0 1 60 666 Tm
+/F2 11 Tf
+(Consignee \(Importer\):) Tj
+1 0 0 1 60 644 Tm
+/F1 11 Tf
+(Maria Restrepo, Bogota, Colombia) Tj
+1 0 0 1 60 628 Tm
+/F1 11 Tf
+(Port of Loading:   Yantian, Shenzhen, China) Tj
+1 0 0 1 60 612 Tm
+/F1 11 Tf
+(Port of Discharge: Cartagena, Colombia) Tj
+1 0 0 1 60 590 Tm
+/F1 11 Tf
+(Place of Delivery: Bogota, Colombia \(inland from Cartagena\)) Tj
+1 0 0 1 60 574 Tm
+/F2 11 Tf
+(Description of Goods:) Tj
+1 0 0 1 60 558 Tm
+/F1 11 Tf
+(1,000 USB-C power banks \(HS 8544.42\)) Tj
+1 0 0 1 60 542 Tm
+/F1 11 Tf
+(Dangerous Goods:   UN3481 lithium batteries, IMDG Class 9 - DECLARED) Tj
+1 0 0 1 60 526 Tm
+/F1 11 Tf
+(Quantity:          1000 units      Gross Weight: 120 KG) Tj
+1 0 0 1 60 504 Tm
+/F2 11 Tf
+(Declared Value:    USD 4,500.00) Tj
+1 0 0 1 60 486 Tm
+/F1 11 Tf
+(Freight: PREPAID      CLEAN ON BOARD - no clausing, no exceptions) Tj
+1 0 0 1 60 470 Tm
+/F1 11 Tf
+(Carrier: VECTRA OCEAN LINES) Tj
+1 0 0 1 60 454 Tm
+/F2 11 Tf
+(Signed: Capt. L. Moreno, Master  \(duly signed for the Carrier\)) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001917 00000 n 
+0000001987 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2062
+%%EOF

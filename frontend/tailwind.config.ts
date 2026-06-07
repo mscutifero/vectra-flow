@@ -1,67 +1,25 @@
-import type { Config } from 'tailwindcss';
+import type { Config } from "tailwindcss";
 
-const config: Config = {
-  content: [
-    './pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './app/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+export default {
+  darkMode: "class",
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        navy: {
-          950: '#060e1a',
-          900: '#0b192C',
-          800: '#0d2137',
-          700: '#112942',
-        },
-        teal: {
-          950: '#081f2a',
-          900: '#0d2d3a',
-          800: '#134152',
-          700: '#1a5568',
-        },
-        cyan: {
-          400: '#00ffff',
-          500: '#00e5e5',
-          600: '#00cccc',
-        },
-        mint: {
-          400: '#2ecc71',
-          500: '#27ae60',
-          600: '#219a52',
-        },
+        brand: { 50:"var(--violet-50)",100:"var(--violet-100)",200:"var(--violet-200)",300:"var(--violet-300)",400:"var(--violet-400)",500:"var(--violet-500)",600:"var(--violet-600)",700:"var(--violet-700)",800:"var(--violet-800)",900:"var(--violet-900)" },
+        canvas:"var(--bg-canvas)", surface:"var(--bg-surface)", subtle:"var(--bg-subtle)", muted:"var(--bg-muted)",
+        fg:{ DEFAULT:"var(--fg-primary)", secondary:"var(--fg-secondary)", tertiary:"var(--fg-tertiary)", brand:"var(--fg-brand)" },
+        border:{ subtle:"var(--border-subtle)", DEFAULT:"var(--border-default)", strong:"var(--border-strong)" },
+        success:{ 50:"var(--success-50)",500:"var(--success-500)",600:"var(--success-600)" },
+        warning:{ 50:"var(--warning-50)",500:"var(--warning-500)",600:"var(--warning-600)" },
+        error:{ 50:"var(--error-50)",500:"var(--error-500)",600:"var(--error-600)" },
+        info:{ 50:"var(--info-50)",500:"var(--info-500)",600:"var(--info-600)" },
       },
-      borderRadius: {
-        xl: '16px',
-        '2xl': '24px',
-        full: '9999px',
-      },
-      letterSpacing: {
-        tight: '-0.02em',
-      },
-      boxShadow: {
-        'glow-cyan': '0 0 20px rgba(0, 255, 255, 0.15), 0 0 40px rgba(0, 255, 255, 0.05)',
-        'glow-green': '0 0 20px rgba(46, 204, 113, 0.15), 0 0 40px rgba(46, 204, 113, 0.05)',
-        'card': '0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2)',
-        'card-hover': '0 4px 12px rgba(0, 0, 0, 0.4), 0 8px 32px rgba(0, 0, 0, 0.3)',
-      },
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(ellipse at top, var(--tw-gradient-stops))',
-        'gradient-vertical': 'linear-gradient(180deg, #0d2d3a 0%, #0b192C 100%)',
-      },
-      animation: {
-        'glow-pulse': 'glow-pulse 3s ease-in-out infinite',
-      },
-      keyframes: {
-        'glow-pulse': {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.6' },
-        },
-      },
+      fontFamily: { sans:["var(--font-sans)"], mono:["var(--font-mono)"] },
+      borderRadius: { none:"0px", sm:"0px", md:"0px", lg:"0px", xl:"0px", "2xl":"0px", "3xl":"0px", full:"0px" },
+      boxShadow: { xs:"var(--shadow-xs)", sm:"var(--shadow-sm)", md:"var(--shadow-md)", lg:"var(--shadow-lg)", focus:"var(--shadow-focus)" },
+      maxWidth: { content:"1240px" },
     },
   },
   plugins: [],
-};
-
-export default config;
+} satisfies Config;

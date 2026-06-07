@@ -1,0 +1,97 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1308 >>
+stream
+0.04 0.09 0.16 RG 1.5 w 50 820 500 1 re S
+0.2 0.7 0.7 RG 2 w 50 424 500 396 re S
+BT
+/F1 11 Tf
+1 0 0 1 60 800 Tm
+/F2 20 Tf
+(BILL OF LADING) Tj
+1 0 0 1 60 786 Tm
+/F1 10 Tf
+(Ocean / Multimodal Transport Document) Tj
+1 0 0 1 60 776 Tm
+/F1 11 Tf
+() Tj
+1 0 0 1 60 754 Tm
+/F2 11 Tf
+(B/L Number:        BL-CN-CO-20260601-4513) Tj
+1 0 0 1 60 736 Tm
+/F1 11 Tf
+(Shipment ID:       SHB-2026-CO-04513) Tj
+1 0 0 1 60 710 Tm
+/F1 11 Tf
+(Date of Issue:     2026-06-02) Tj
+1 0 0 1 60 692 Tm
+/F2 11 Tf
+(Shipper \(Exporter\):) Tj
+1 0 0 1 60 666 Tm
+/F1 11 Tf
+(Generic Shenzhen Exports Ltd) Tj
+1 0 0 1 60 648 Tm
+/F2 11 Tf
+(Consignee \(Importer\):) Tj
+1 0 0 1 60 622 Tm
+/F1 11 Tf
+(Carlos Rodriguez, Medellin, Colombia) Tj
+1 0 0 1 60 604 Tm
+/F1 11 Tf
+(Port of Loading:   Ningbo, China) Tj
+1 0 0 1 60 578 Tm
+/F1 11 Tf
+(Port of Discharge: Cartagena, Colombia) Tj
+1 0 0 1 60 560 Tm
+/F2 11 Tf
+(Description of Goods:) Tj
+1 0 0 1 60 542 Tm
+/F1 11 Tf
+(Electronic components \(assorted\)) Tj
+1 0 0 1 60 524 Tm
+/F1 11 Tf
+(Quantity:          500 units) Tj
+1 0 0 1 60 506 Tm
+/F1 11 Tf
+(Gross Weight:      64 KG) Tj
+1 0 0 1 60 476 Tm
+/F2 11 Tf
+(Declared Value:    USD 2,200.00) Tj
+1 0 0 1 60 458 Tm
+/F1 11 Tf
+(Freight: COLLECT        Clean on Board) Tj
+1 0 0 1 60 440 Tm
+/F1 11 Tf
+(Carrier: GENERIC FREIGHT CO        Signed: ____________) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001611 00000 n 
+0000001681 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1756
+%%EOF
